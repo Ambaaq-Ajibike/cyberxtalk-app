@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0b1120;
+  --foreground: #f8fafc;
+  --card: #111827;
+  --card-foreground: #f8fafc;
+  --popover: #111827;
+  --popover-foreground: #f8fafc;
+  --primary: #06b6d4;
+  --primary-foreground: #042f38;
+  --secondary: #3b82f6;
+  --secondary-foreground: #f8fafc;
+  --accent: #164e63;
+  --accent-foreground: #cffafe;
+  --success: #22c55e;
+  --success-foreground: #052e16;
+  --warning: #f59e0b;
+  --warning-foreground: #451a03;
+  --danger: #ef4444;
+  --danger-foreground: #ffffff;
+  --muted: #1f2937;
+  --muted-foreground: #94a3b8;
+  --border: #334155;
+  --input: #475569;
+  --ring: #06b6d4;
+  --radius: 0.75rem;
+}
+
+.dark {
+  --background: #0b1120;
+  --foreground: #f8fafc;
+  --card: #111827;
+  --card-foreground: #f8fafc;
+  --popover: #111827;
+  --popover-foreground: #f8fafc;
+  --primary: #06b6d4;
+  --primary-foreground: #042f38;
+  --secondary: #3b82f6;
+  --secondary-foreground: #f8fafc;
+  --accent: #164e63;
+  --accent-foreground: #cffafe;
+  --success: #22c55e;
+  --success-foreground: #052e16;
+  --warning: #f59e0b;
+  --warning-foreground: #451a03;
+  --danger: #ef4444;
+  --danger-foreground: #ffffff;
+  --muted: #1f2937;
+  --muted-foreground: #94a3b8;
+  --border: #334155;
+  --input: #475569;
+  --ring: #06b6d4;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--background);
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100%;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), sans-serif;
+}
+
+button,
+a,
+input,
+textarea,
+select {
+  outline-color: var(--ring);
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+.cyber-grid {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--primary) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 7%, transparent) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.cyber-scan {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 5px,
+    rgb(6 182 212 / 0.035) 6px
+  );
+}
+
+.cyber-panel {
+  box-shadow:
+    0 0 0 1px rgb(6 182 212 / 0.08),
+    0 24px 70px rgb(0 0 0 / 0.28),
+    inset 0 1px 0 rgb(248 250 252 / 0.035);
+}
+
+.cyber-corners {
+  background:
+    linear-gradient(var(--primary), var(--primary)) left top / 18px 1px no-repeat,
+    linear-gradient(var(--primary), var(--primary)) left top / 1px 18px no-repeat,
+    linear-gradient(var(--primary), var(--primary)) right top / 18px 1px no-repeat,
+    linear-gradient(var(--primary), var(--primary)) right top / 1px 18px no-repeat,
+    linear-gradient(var(--primary), var(--primary)) left bottom / 18px 1px no-repeat,
+    linear-gradient(var(--primary), var(--primary)) left bottom / 1px 18px no-repeat,
+    linear-gradient(var(--primary), var(--primary)) right bottom / 18px 1px no-repeat,
+    linear-gradient(var(--primary), var(--primary)) right bottom / 1px 18px no-repeat;
+}

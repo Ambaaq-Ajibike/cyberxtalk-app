@@ -1,0 +1,458 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  AudioLines,
+  Check,
+  FileText,
+  ShieldAlert,
+  Trash2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { reportApi } from "@/services/report-api";
+import { ApiClientError } from "@/services/api-client";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DatePicker } from "@/components/ui/date-picker";
+import { ImageEvidencePicker, type ImageEvidence } from "@/features/reports/image-evidence-picker";
+import {
+  VoiceRecorder,
+  type VoiceRecording,
+} from "@/features/reports/voice-recorder";
+import { cn } from "@/lib/utils";
+import type {
+  ReportDetails,
+  ReportSummary,
+} from "@/application/ports/report-store";
+import { reportKeys } from "@/hooks/use-reports";
+
+export function NewReportForm({
+  initialDraft,
+}: {
+  initialDraft?: ReportDetails;
+}) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [channel, setChannel] = useState<"TEXT" | "VOICE">(
+    initialDraft?.narrativeChannel ?? "TEXT",
+  );
+  const [text, setText] = useState(initialDraft?.draftText ?? "");
+  const [incidentDate, setIncidentDate] = useState(
+    initialDraft?.incidentDate.date ??
+      initialDraft?.incidentDate.occurredAtUtc?.slice(0, 10) ??
+      "",
+  );
+  const [voice, setVoice] = useState<VoiceRecording | null>(() => {
+    if (!initialDraft?.voiceRecording) return null;
+    return {
+      blob: null,
+      evidenceId: initialDraft.voiceRecording.evidenceId,
+      durationSeconds: initialDraft.voiceRecording.durationSeconds,
+      url: `/api/v1/reports/${encodeURIComponent(initialDraft.id)}/evidence/${encodeURIComponent(initialDraft.voiceRecording.evidenceId)}/playback`,
+    };
+  });
+  const [imageEvidence, setImageEvidence] = useState<ImageEvidence | null>(() => {
+    const evidence = initialDraft?.supportingEvidence[0];
+    if (!evidence) return null;
+    return {
+      file: null,
+      evidenceId: evidence.evidenceId,
+      url: `/api/v1/reports/${encodeURIComponent(initialDraft.id)}/evidence/${encodeURIComponent(evidence.evidenceId)}/playback`,
+      name: evidence.originalName,
+      sizeBytes: evidence.sizeBytes,
+    };
+  });
+  const [privacy, setPrivacy] = useState(false);
+  const [accuracy, setAccuracy] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [removedEvidenceId, setRemovedEvidenceId] = useState<string | null>(
+    null,
+  );
+  const [removedImageEvidenceId, setRemovedImageEvidenceId] = useState<string | null>(null);
+  const [activeDraft, setActiveDraft] = useState<ReportSummary | null>(
+    initialDraft ?? null,
+  );
+
+  async function submit(event: React.FormEvent): Promise<void> {
+    event.preventDefault();
+    if (!privacy || !accuracy) {
+      toast.error("Confirmation required", {
+        description:
+          "Accept the privacy and accuracy declarations to continue.",
+      });
+      return;
+    }
+    if (channel === "TEXT" && text.trim().length < 30) {
+      toast.error("Report needs more detail", {
+        description: "Provide at least 30 characters describing what happened.",
+      });
+      return;
+    }
+    if (
+      channel === "VOICE" &&
+      (!voice || voice.durationSeconds < 3 || voice.durationSeconds > 300)
+    ) {
+      toast.error("Recording length is not valid", {
+        description: "Record a voice report between 3 seconds and 5 minutes.",
+      });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const updated = await persistDraft();
+      const submitted = await reportApi.submit(updated.id, updated.version);
+      toast.success("Report submitted securely", {
+        description: `Reference ${submitted.reference} is ready for processing.`,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: reportKeys.detail(submitted.id),
+      });
+      await queryClient.invalidateQueries({ queryKey: reportKeys.all });
+      router.push(`/reports/${submitted.id}`);
+      router.refresh();
+    } catch (caught: unknown) {
+      const message =
+        caught instanceof ApiClientError
+          ? caught.message
+          : caught instanceof Error
+            ? caught.message
+            : "The report could not be submitted.";
+      toast.error("Report submission failed", { description: message });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function saveDraft(): Promise<void> {
+    setSaving(true);
+    try {
+      const updated = await persistDraft();
+      toast.success("Draft saved", {
+        description: `${updated.reference} can be continued at any time.`,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: reportKeys.detail(updated.id),
+      });
+      await queryClient.invalidateQueries({ queryKey: reportKeys.all });
+      router.replace("/reports");
+    } catch (caught: unknown) {
+      const message =
+        caught instanceof ApiClientError
+          ? caught.message
+          : caught instanceof Error
+            ? caught.message
+            : "The draft could not be saved.";
+      toast.error("Could not save draft", { description: message });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function persistDraft(): Promise<ReportSummary> {
+    let draft = activeDraft;
+    if (!draft) {
+      draft = await reportApi.create(channel);
+      setActiveDraft(draft);
+    }
+
+    if (channel === "VOICE" && voice?.blob && !voice.evidenceId) {
+      const uploaded = await reportApi.uploadVoice(
+        draft.id,
+        voice.blob,
+        `voice-report-${draft.reference}.webm`,
+        voice.durationSeconds,
+      );
+      setVoice({
+        blob: voice.blob,
+        evidenceId: uploaded.id,
+        durationSeconds: uploaded.durationSeconds ?? voice.durationSeconds,
+        url: voice.url,
+      });
+      setRemovedEvidenceId(null);
+    } else if (removedEvidenceId) {
+      await reportApi.deleteVoice(draft.id, removedEvidenceId);
+      setRemovedEvidenceId(null);
+    }
+
+    if (removedImageEvidenceId) {
+      await reportApi.deleteEvidence(draft.id, removedImageEvidenceId);
+      setRemovedImageEvidenceId(null);
+    }
+    if (imageEvidence?.file && !imageEvidence.evidenceId) {
+      const uploaded = await reportApi.uploadImage(draft.id, imageEvidence.file);
+      setImageEvidence({ ...imageEvidence, evidenceId: uploaded.id });
+    }
+
+    const updated = await reportApi.updateDraft(draft.id, {
+      narrativeChannel: channel,
+      ...(channel === "TEXT" ? { text: text.trim() } : {}),
+      expectedVersion: draft.version,
+      ...(incidentDate
+        ? {
+            incidentDate: {
+              precision: "DATE_ONLY" as const,
+              date: incidentDate,
+              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              utcOffsetMinutes: -new Date().getTimezoneOffset(),
+            },
+          }
+        : {}),
+    });
+    setActiveDraft(updated);
+    return updated;
+  }
+
+  async function deleteDraft(): Promise<void> {
+    if (!activeDraft) return;
+    setDeleting(true);
+    try {
+      await reportApi.deleteDraft(activeDraft.id, activeDraft.version);
+      queryClient.removeQueries({
+        queryKey: reportKeys.detail(activeDraft.id),
+      });
+      await queryClient.invalidateQueries({ queryKey: reportKeys.all });
+      toast.success("Draft deleted", {
+        description: `${activeDraft.reference} has been permanently removed.`,
+      });
+      router.replace("/reports");
+      router.refresh();
+    } catch (caught: unknown) {
+      const message =
+        caught instanceof ApiClientError
+          ? caught.message
+          : "The draft could not be deleted.";
+      toast.error("Could not delete draft", { description: message });
+      setDeleting(false);
+      setConfirmDelete(false);
+    }
+  }
+
+  return (
+    <form className="space-y-8" onSubmit={(event) => void submit(event)}>
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">How would you like to report?</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Choose one primary way to explain the incident.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <ChannelButton
+            active={channel === "TEXT"}
+            title="Type my report"
+            description="Write what happened in your own words."
+            icon={FileText}
+            onClick={() => setChannel("TEXT")}
+          />
+          <ChannelButton
+            active={channel === "VOICE"}
+            title="Record my report"
+            description="Speak for up to five minutes."
+            icon={AudioLines}
+            onClick={() => setChannel("VOICE")}
+          />
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">Tell us what happened</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Include the affected account, device, platform, or system; when you
+            noticed it; how you were affected; and whether it is still happening.
+          </p>
+        </div>
+        <div className="rounded-xl border border-warning/25 bg-warning/5 p-4 text-sm text-muted-foreground">
+          <div className="flex gap-3">
+            <ShieldAlert className="size-5 shrink-0 text-warning" aria-hidden="true" />
+            <p>
+              Do not include passwords, PINs, one-time passwords, recovery
+              phrases, card security codes, or private keys.
+            </p>
+          </div>
+        </div>
+        {channel === "TEXT" ? (
+          <div className="space-y-2">
+            <Label htmlFor="narrative">Incident description</Label>
+            <Textarea
+              id="narrative"
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              minLength={30}
+              maxLength={10_000}
+              rows={10}
+              placeholder="Describe what happened, when you noticed it, what was affected, and the impact…"
+            />
+            <p className="text-right text-xs text-muted-foreground">
+              {text.length.toLocaleString()} / 10,000
+            </p>
+          </div>
+        ) : (
+          <VoiceRecorder
+            value={voice}
+            onChange={(recording) => {
+              if (!recording && voice?.evidenceId) {
+                setRemovedEvidenceId(voice.evidenceId);
+              }
+              setVoice(recording);
+            }}
+          />
+        )}
+      </section>
+
+      <section className="space-y-2">
+        <Label htmlFor="incidentDate">
+          When did it happen or when did you discover it?{" "}
+          <span className="font-normal text-muted-foreground">(optional)</span>
+        </Label>
+        <DatePicker
+          id="incidentDate"
+          value={incidentDate}
+          onChange={setIncidentDate}
+          max={utcTodayAsLocalDate()}
+          placeholder="Choose an incident date"
+        />
+      </section>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold">Supporting image <span className="font-normal text-muted-foreground">(optional)</span></h2>
+          <p className="mt-1 text-sm text-muted-foreground">Add one screenshot or photo that helps explain the incident. Remove passwords, codes, and private keys first.</p>
+        </div>
+        <ImageEvidencePicker
+          value={imageEvidence}
+          onChange={(next) => {
+            if (imageEvidence?.evidenceId && imageEvidence.evidenceId !== next?.evidenceId) {
+              setRemovedImageEvidenceId(imageEvidence.evidenceId);
+            }
+            setImageEvidence(next);
+          }}
+        />
+      </section>
+
+      <section className="space-y-4 rounded-xl border border-border bg-background p-5">
+        <Checkbox
+          checked={privacy}
+          onChange={setPrivacy}
+          label="I understand that CyberXTalk will securely process this information to review my incident."
+        />
+        <Checkbox
+          checked={accuracy}
+          onChange={setAccuracy}
+          label="I confirm that this information is true and accurate to the best of my knowledge."
+        />
+      </section>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Delete this draft?"
+        description="This permanently removes the draft and its uploaded recording. This action cannot be undone."
+        confirmLabel="Delete permanently"
+        cancelLabel="Keep draft"
+        busy={deleting}
+        onConfirm={() => void deleteDraft()}
+        onOpenChange={setConfirmDelete}
+      />
+
+      <div className="flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:items-center">
+        {initialDraft ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="text-danger hover:bg-danger/10"
+            onClick={() => setConfirmDelete(true)}
+            disabled={saving || submitting || deleting || confirmDelete}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+            Delete draft
+          </Button>
+        ) : null}
+        <div className="grid gap-3 sm:ml-auto sm:flex">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void saveDraft()}
+            disabled={saving || submitting || deleting}
+          >
+            {saving ? "Saving draft…" : "Save draft"}
+          </Button>
+          <Button type="submit" disabled={saving || submitting || deleting}>
+            {submitting ? "Submitting securely…" : "Submit report"}
+          </Button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+function utcTodayAsLocalDate(): Date {
+  const now = new Date();
+  return new Date(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12);
+}
+
+function ChannelButton({
+  active,
+  title,
+  description,
+  icon: Icon,
+  onClick,
+}: {
+  active: boolean;
+  title: string;
+  description: string;
+  icon: typeof FileText;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        "relative rounded-xl border bg-card p-5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        active ? "border-primary ring-1 ring-primary" : "hover:border-primary/50",
+      )}
+    >
+      {active ? (
+        <span className="absolute right-3 top-3 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
+          <Check className="size-3.5" aria-hidden="true" />
+        </span>
+      ) : null}
+      <Icon className="size-6 text-primary" aria-hidden="true" />
+      <span className="mt-4 block font-semibold">{title}</span>
+      <span className="mt-1 block text-sm text-muted-foreground">
+        {description}
+      </span>
+    </button>
+  );
+}
+
+function Checkbox({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+}) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 text-sm">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="mt-0.5 size-4 rounded border-input accent-primary"
+      />
+      <span>{label}</span>
+    </label>
+  );
+}

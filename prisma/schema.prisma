@@ -1,0 +1,528 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  REPORTER
+  ADMINISTRATOR
+}
+
+enum ReportStatus {
+  DRAFT
+  SUBMITTED
+  PROCESSING
+  PENDING_ADMIN_REVIEW
+  OUT_OF_SCOPE
+  ADMIN_REVIEW_REQUESTED
+  ACCEPTED
+  IN_PROGRESS
+  NEEDS_INFORMATION
+  RESOLVED
+  CLOSED
+  PROCESSING_FAILED
+  CANCELLED
+}
+
+enum NarrativeChannel {
+  TEXT
+  VOICE
+}
+
+enum IncidentDatePrecision {
+  EXACT
+  DATE_ONLY
+  APPROXIMATE
+  UNKNOWN
+}
+
+enum IncidentCategory {
+  PHISHING_SOCIAL_ENGINEERING
+  ACCOUNT_COMPROMISE
+  MALWARE
+  RANSOMWARE
+  ONLINE_FINANCIAL_FRAUD
+  IDENTITY_THEFT_IMPERSONATION
+  CYBERSTALKING_HARASSMENT_THREATS
+  DATA_BREACH_PRIVACY
+  SIM_SWAP_TELECOM_ABUSE
+  VULNERABILITY_REPORT
+  DENIAL_OF_SERVICE
+  WEBSITE_DEFACEMENT
+  GOVERNMENT_PUBLIC_SYSTEM
+  OTHER_CYBER_INCIDENT
+  UNKNOWN
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum Urgency {
+  ROUTINE
+  PROMPT
+  URGENT
+  IMMEDIATE
+}
+
+enum EvidenceStatus {
+  PENDING_UPLOAD
+  UPLOADED
+  VERIFYING
+  QUARANTINED
+  AVAILABLE
+  REJECTED
+  DELETED
+}
+
+enum ProcessingStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum ReviewRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ClarificationStatus {
+  OPEN
+  ANSWERED
+  CLOSED
+}
+
+enum NotificationStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+
+model User {
+  id              String    @id @default(uuid())
+  name            String
+  email           String    @unique
+  emailVerified   DateTime?
+  passwordHash    String
+  role            UserRole  @default(REPORTER)
+  image           String?
+  disabledAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  accounts        Account[]
+  sessions        Session[]
+  reports         Report[]  @relation("ReporterReports")
+  reportVersions  ReportVersion[]
+  statusChanges   StatusHistory[]
+  internalNotes   InternalNote[]
+  reviewRequests  ReviewRequest[]
+  clarifications  ClarificationRequest[]
+  responses       ClarificationResponse[]
+  auditEvents     AuditEvent[]
+  notifications   Notification[]
+
+  @@index([role])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refreshToken      String?
+  accessToken       String?
+  expiresAt         Int?
+  tokenType         String?
+  scope             String?
+  idToken           String?
+  sessionState      String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expires])
+}
+
+model VerificationToken {
+  identifier String
+  tokenHash  String
+  expires    DateTime
+  createdAt  DateTime @default(now())
+
+  @@unique([identifier, tokenHash])
+  @@index([expires])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  email     String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([email, expiresAt])
+}
+
+model Report {
+  id                    String           @id @default(uuid())
+  reference             String           @unique
+  reporterId            String
+  status                ReportStatus     @default(DRAFT)
+  narrativeChannel      NarrativeChannel?
+  draftText             String?
+  incidentOccurredAtUtc DateTime?
+  incidentDate          String?
+  incidentTimezone      String?
+  incidentUtcOffset     Int?
+  incidentDatePrecision IncidentDatePrecision @default(UNKNOWN)
+  privacyAcceptedAt     DateTime?
+  privacyVersion        String?
+  accuracyAcceptedAt    DateTime?
+  accuracyVersion       String?
+  approvedCategory      IncidentCategory?
+  approvedSeverity      Severity?
+  approvedUrgency       Urgency?
+  version               Int              @default(1)
+  submittedAt           DateTime?
+  resolvedAt            DateTime?
+  closedAt              DateTime?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  reporter              User             @relation("ReporterReports", fields: [reporterId], references: [id], onDelete: Restrict)
+  versions              ReportVersion[]
+  evidence              EvidenceItem[]
+  statusHistory         StatusHistory[]
+  processingRuns        ProcessingRun[]
+  relevanceAssessments  RelevanceAssessment[]
+  classifications       ClassificationAssessment[]
+  sensitivityFlags      SensitivityFlag[]
+  clarifications        ClarificationRequest[]
+  reviewRequests        ReviewRequest[]
+  internalNotes         InternalNote[]
+  notifications         Notification[]
+  auditEvents           AuditEvent[]
+
+  @@index([reporterId, createdAt(sort: Desc)])
+  @@index([status, updatedAt(sort: Desc)])
+  @@index([approvedCategory, approvedSeverity, approvedUrgency])
+}
+
+model ReportVersion {
+  id                    String           @id @default(uuid())
+  reportId              String
+  version               Int
+  type                  String
+  originalText          String?
+  structuredSnapshot    Json
+  declarationSnapshot   Json?
+  createdById           String
+  createdAt             DateTime         @default(now())
+  report                Report           @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  createdBy             User             @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([reportId, version])
+  @@index([reportId, createdAt])
+}
+
+model EvidenceItem {
+  id             String         @id @default(uuid())
+  reportId       String
+  status         EvidenceStatus @default(PENDING_UPLOAD)
+  kind           String
+  originalName   String
+  mimeType       String
+  sizeBytes      Int
+  durationSeconds Int?
+  cloudinaryPublicId String?
+  cloudinaryResourceType String?
+  integrityHash  String?
+  rejectionReason String?
+  createdAt      DateTime       @default(now())
+  verifiedAt     DateTime?
+  deletedAt      DateTime?
+  report         Report         @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId, status])
+}
+
+model ProcessingRun {
+  id           String           @id @default(uuid())
+  reportId     String
+  status       ProcessingStatus @default(PENDING)
+  attempt      Int              @default(1)
+  correlationId String
+  startedAt    DateTime?
+  completedAt  DateTime?
+  lastErrorCode String?
+  createdAt    DateTime         @default(now())
+  report       Report           @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  stages       ProcessingStage[]
+  transcripts  Transcript[]
+  translations Translation[]
+  relevanceAssessments RelevanceAssessment[]
+  classifications ClassificationAssessment[]
+
+  @@index([reportId, createdAt(sort: Desc)])
+  @@index([status, createdAt])
+}
+
+model ProcessingStage {
+  id              String           @id @default(uuid())
+  processingRunId String
+  name            String
+  status          ProcessingStatus @default(PENDING)
+  attempt         Int              @default(0)
+  provider        String?
+  model           String?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  lastErrorCode   String?
+  createdAt       DateTime         @default(now())
+  processingRun   ProcessingRun    @relation(fields: [processingRunId], references: [id], onDelete: Cascade)
+
+  @@unique([processingRunId, name])
+  @@index([status, createdAt])
+}
+
+model Transcript {
+  id              String        @id @default(uuid())
+  processingRunId String
+  text            String
+  language        String?
+  provider        String
+  model           String
+  createdAt       DateTime      @default(now())
+  processingRun   ProcessingRun @relation(fields: [processingRunId], references: [id], onDelete: Cascade)
+
+  @@index([processingRunId])
+}
+
+model Translation {
+  id              String        @id @default(uuid())
+  processingRunId String
+  sourceLanguage  String
+  targetLanguage  String        @default("en")
+  text            String
+  provider        String
+  model           String
+  createdAt       DateTime      @default(now())
+  processingRun   ProcessingRun @relation(fields: [processingRunId], references: [id], onDelete: Cascade)
+
+  @@index([processingRunId])
+}
+
+model RelevanceAssessment {
+  id              String        @id @default(uuid())
+  reportId        String
+  processingRunId String
+  outcome         String
+  confidence      Decimal       @db.Decimal(5, 4)
+  reasonCode      String
+  reporterExplanation String?
+  internalExplanation String?
+  provider        String
+  model           String
+  policyVersion   String
+  createdAt       DateTime      @default(now())
+  report          Report        @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  processingRun   ProcessingRun @relation(fields: [processingRunId], references: [id], onDelete: Cascade)
+
+  @@index([reportId, createdAt(sort: Desc)])
+}
+
+model ClassificationAssessment {
+  id              String           @id @default(uuid())
+  reportId        String
+  processingRunId String
+  category        IncidentCategory
+  categoryConfidence Decimal       @db.Decimal(5, 4)
+  severity        Severity
+  severityConfidence Decimal       @db.Decimal(5, 4)
+  urgency         Urgency
+  urgencyConfidence Decimal        @db.Decimal(5, 4)
+  summary         String
+  explanation     String?
+  provider        String
+  model           String
+  policyVersion   String
+  createdAt       DateTime         @default(now())
+  report          Report           @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  processingRun   ProcessingRun    @relation(fields: [processingRunId], references: [id], onDelete: Cascade)
+
+  @@index([reportId, createdAt(sort: Desc)])
+}
+
+model SensitivityFlag {
+  id        String   @id @default(uuid())
+  reportId  String
+  code      String
+  source    String
+  createdAt DateTime @default(now())
+  report    Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@unique([reportId, code])
+}
+
+model StatusHistory {
+  id            String       @id @default(uuid())
+  reportId      String
+  actorId       String?
+  previousStatus ReportStatus
+  newStatus     ReportStatus
+  reason        String
+  correlationId String
+  createdAt     DateTime     @default(now())
+  report        Report       @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  actor         User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([reportId, createdAt])
+}
+
+model ReviewRequest {
+  id        String              @id @default(uuid())
+  reportId  String
+  requesterId String
+  reason    String
+  status    ReviewRequestStatus @default(PENDING)
+  reviewedById String?
+  decisionReason String?
+  createdAt DateTime            @default(now())
+  reviewedAt DateTime?
+  report    Report              @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  requester User                @relation(fields: [requesterId], references: [id], onDelete: Restrict)
+
+  @@index([reportId, status])
+}
+
+model ClarificationRequest {
+  id          String              @id @default(uuid())
+  reportId    String
+  requestedById String
+  question    String
+  status      ClarificationStatus @default(OPEN)
+  createdAt   DateTime            @default(now())
+  answeredAt  DateTime?
+  report      Report              @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  requestedBy User                @relation(fields: [requestedById], references: [id], onDelete: Restrict)
+  response    ClarificationResponse?
+
+  @@index([reportId, status])
+}
+
+model ClarificationResponse {
+  id                    String               @id @default(uuid())
+  clarificationRequestId String              @unique
+  responderId           String
+  response              String
+  createdAt             DateTime             @default(now())
+  request               ClarificationRequest @relation(fields: [clarificationRequestId], references: [id], onDelete: Cascade)
+  responder             User                 @relation(fields: [responderId], references: [id], onDelete: Restrict)
+}
+
+model InternalNote {
+  id        String   @id @default(uuid())
+  reportId  String
+  authorId  String
+  content   String
+  createdAt DateTime @default(now())
+  report    Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([reportId, createdAt])
+}
+
+model Notification {
+  id          String             @id @default(uuid())
+  reportId    String?
+  userId      String
+  templateKey String
+  templateVersion String
+  status      NotificationStatus @default(PENDING)
+  attempts    Int                @default(0)
+  providerMessageId String?
+  lastErrorCode String?
+  sentAt      DateTime?
+  createdAt   DateTime           @default(now())
+  report      Report?            @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model AuditEvent {
+  id            String   @id @default(uuid())
+  actorId       String?
+  reportId      String?
+  action        String
+  targetType    String
+  targetId      String
+  reason        String?
+  metadata      Json?
+  correlationId String
+  createdAt     DateTime @default(now())
+  actor         User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  report        Report?  @relation(fields: [reportId], references: [id], onDelete: SetNull)
+
+  @@index([targetType, targetId, createdAt])
+  @@index([reportId, createdAt])
+}
+
+model IdempotencyRecord {
+  id          String   @id @default(uuid())
+  scope       String
+  key         String
+  requestHash String
+  statusCode  Int?
+  response    Json?
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  @@unique([scope, key])
+  @@index([expiresAt])
+}
+
+model RateLimitBucket {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  count       Int      @default(0)
+  windowStart DateTime
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+}
+
+model PolicyConfiguration {
+  id        String   @id @default(uuid())
+  key       String
+  version   Int
+  value     Json
+  active    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([key, version])
+  @@index([key, active])
+}
