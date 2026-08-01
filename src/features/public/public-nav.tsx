@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const links = [
+  { href: "/report", label: "Report an incident" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/safety", label: "Safety & privacy" },
   { href: "/about", label: "About" },

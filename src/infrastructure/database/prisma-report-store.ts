@@ -19,10 +19,110 @@ import type {
 import { ApplicationError } from "@/domain/shared/application-error";
 import { prisma } from "@/infrastructure/database/prisma";
 import type { UpdateDraftInput } from "@/validation/reports";
+import type { AnonymousReportInput } from "@/validation/reports";
 
 const PAGE_SIZE = 20;
 
 export class PrismaReportStore implements ReportStore {
+  async submitAnonymous(
+    input: AnonymousReportInput & { correlationId: string },
+  ): Promise<ReportSummary> {
+    const now = new Date();
+    const anonymousId = crypto.randomUUID();
+    const reportId = crypto.randomUUID();
+    const processingRunId = crypto.randomUUID();
+    const reference = createReportReference();
+
+    await prisma.$transaction(async (transaction) => {
+      await transaction.user.create({
+        data: {
+          id: anonymousId,
+          name: "Anonymous reporter",
+          email: `anonymous+${anonymousId}@anonymous.cyberxtalk.invalid`,
+          passwordHash: randomBytes(48).toString("hex"),
+          role: "REPORTER",
+          isAnonymous: true,
+          disabledAt: now,
+        },
+      });
+      await transaction.report.create({
+        data: {
+          id: reportId,
+          reporterId: anonymousId,
+          reference,
+          status: "SUBMITTED",
+          narrativeChannel: "TEXT",
+          draftText: input.text,
+          incidentOccurredAtUtc: input.incidentDate?.occurredAtUtc
+            ? new Date(input.incidentDate.occurredAtUtc)
+            : null,
+          incidentDate: input.incidentDate?.date ?? null,
+          incidentTimezone: input.incidentDate?.timezone ?? null,
+          incidentUtcOffset: input.incidentDate?.utcOffsetMinutes ?? null,
+          incidentDatePrecision: input.incidentDate?.precision ?? "UNKNOWN",
+          privacyAcceptedAt: now,
+          privacyVersion: "2026-07-30",
+          accuracyAcceptedAt: now,
+          accuracyVersion: "2026-07-30",
+          submittedAt: now,
+        },
+      });
+      await transaction.reportVersion.create({
+        data: {
+          reportId,
+          version: 1,
+          type: "SUBMISSION",
+          originalText: input.text,
+          structuredSnapshot: {
+            narrativeChannel: "TEXT",
+            incidentDate: input.incidentDate ?? null,
+            anonymous: true,
+          },
+          declarationSnapshot: {
+            privacyVersion: "2026-07-30",
+            accuracyVersion: "2026-07-30",
+          },
+          createdById: anonymousId,
+        },
+      });
+      await transaction.statusHistory.create({
+        data: {
+          reportId,
+          actorId: anonymousId,
+          previousStatus: "DRAFT",
+          newStatus: "SUBMITTED",
+          reason: "Anonymous reporter completed and submitted the incident report.",
+          correlationId: input.correlationId,
+        },
+      });
+      await transaction.auditEvent.create({
+        data: {
+          actorId: null,
+          reportId,
+          action: "ANONYMOUS_REPORT_SUBMITTED",
+          targetType: "REPORT",
+          targetId: reportId,
+          correlationId: input.correlationId,
+        },
+      });
+      await transaction.processingRun.create({
+        data: { id: processingRunId, reportId, correlationId: input.correlationId },
+      });
+      await transaction.$executeRaw`
+        SELECT graphile_worker.add_job(
+          'process_submitted_report',
+          json_build_object(
+            'reportId', ${reportId}::text,
+            'processingRunId', ${processingRunId}::text,
+            'schemaVersion', 1
+          ),
+          max_attempts := 5
+        )
+      `;
+    });
+
+    return this.requireSummary(reportId);
+  }
   async createDraft(
     reporterId: string,
     channel: "TEXT" | "VOICE",
@@ -214,7 +314,7 @@ export class PrismaReportStore implements ReportStore {
       prisma.report.count({ where: { status: { in: ["ACCEPTED", "IN_PROGRESS", "NEEDS_INFORMATION"] } } }),
       prisma.report.count({ where: { status: "PROCESSING_FAILED" } }),
       prisma.report.count({ where: { status: { in: ["RESOLVED", "CLOSED"] } } }),
-      prisma.user.count({ where: { role: "REPORTER" } }),
+      prisma.user.count({ where: { role: "REPORTER", isAnonymous: false } }),
       prisma.report.findMany({ where: { submittedAt: { gte: since } }, select: { submittedAt: true } }),
       prisma.report.findMany({ select: { status: true } }),
       prisma.auditEvent.findMany({
@@ -226,7 +326,7 @@ export class PrismaReportStore implements ReportStore {
         },
       }),
       prisma.report.findMany({
-        include: { reporter: { select: { name: true, email: true } } },
+        include: { reporter: { select: { name: true, email: true, isAnonymous: true } } },
         orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
         take: 5,
       }),
@@ -271,7 +371,7 @@ export class PrismaReportStore implements ReportStore {
   ): Promise<ReportPage> {
     const records = await prisma.report.findMany({
       ...(status ? { where: { status } } : {}),
-      include: { reporter: { select: { name: true, email: true } } },
+      include: { reporter: { select: { name: true, email: true, isAnonymous: true } } },
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       take: PAGE_SIZE + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -681,7 +781,7 @@ export class PrismaReportStore implements ReportStore {
 }
 
 const sharedDetailsInclude = {
-  reporter: { select: { name: true, email: true } },
+  reporter: { select: { name: true, email: true, isAnonymous: true } },
   versions: { orderBy: { version: "desc" as const }, take: 1 },
   processingRuns: {
     orderBy: { createdAt: "desc" as const },
@@ -799,7 +899,7 @@ function toSummary(record: {
   submittedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  reporter?: { name: string; email: string };
+  reporter?: { name: string; email: string; isAnonymous: boolean };
 }): ReportSummary {
   return {
     id: record.id,
@@ -813,7 +913,13 @@ function toSummary(record: {
     submittedAt: record.submittedAt?.toISOString() ?? null,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
-    ...(record.reporter ? { reporter: record.reporter } : {}),
+    ...(record.reporter
+      ? {
+          reporter: record.reporter.isAnonymous
+            ? { name: "Anonymous reporter", email: "Not provided (anonymous)" }
+            : { name: record.reporter.name, email: record.reporter.email },
+        }
+      : {}),
   };
 }
 

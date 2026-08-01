@@ -23,7 +23,7 @@ export default function HomePage() {
                 Report fraud, account compromise, harassment, malware, data exposure, and other cyber incidents using text or voice. CyberXTalk organizes the details and places valid reports before a human administrator.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link href="/register" className={cn(buttonVariants({ size: "lg" }))}>Report an incident <ArrowRight className="size-4" /></Link>
+                <Link href="/report" className={cn(buttonVariants({ size: "lg" }))}>Report an incident <ArrowRight className="size-4" /></Link>
                 <Link href="/how-it-works" className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>See how it works</Link>
               </div>
               <p className="mt-5 text-xs text-muted-foreground">Do not share passwords, PINs, one-time passwords, recovery phrases, or private keys.</p>

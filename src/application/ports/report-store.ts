@@ -5,6 +5,7 @@ import type {
   Urgency,
 } from "@/domain/reporting/report-types";
 import type { UpdateDraftInput } from "@/validation/reports";
+import type { AnonymousReportInput } from "@/validation/reports";
 
 export interface ReportSummary {
   readonly id: string;
@@ -143,6 +144,7 @@ export interface AdminTransitionCommand {
 }
 
 export interface ReportStore {
+  submitAnonymous(input: AnonymousReportInput & { correlationId: string }): Promise<ReportSummary>;
   createDraft(reporterId: string, channel: "TEXT" | "VOICE"): Promise<ReportSummary>;
   updateDraft(
     reportId: string,

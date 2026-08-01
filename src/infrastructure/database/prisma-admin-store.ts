@@ -5,8 +5,9 @@ import { prisma } from "@/infrastructure/database/prisma";
 export class PrismaAdminStore implements AdminStore {
   async listUsers(page: number, pageSize: number): Promise<PageResult<AdminUserRow>> {
     const [total, users] = await prisma.$transaction([
-      prisma.user.count(),
+      prisma.user.count({ where: { isAnonymous: false } }),
       prisma.user.findMany({
+        where: { isAnonymous: false },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         skip: (page - 1) * pageSize,
         take: pageSize,

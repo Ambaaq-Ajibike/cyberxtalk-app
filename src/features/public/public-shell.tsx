@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { PublicNav } from "@/features/public/public-nav";
 
 const links = [
+  { href: "/report", label: "Report an incident" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/safety", label: "Safety & privacy" },
   { href: "/about", label: "About" },
@@ -21,7 +22,7 @@ export function PublicHeader() {
         <PublicNav />
         <div className="hidden items-center gap-2 sm:flex">
           <Link href="/login" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>Sign in</Link>
-          <Link href="/register" className={cn(buttonVariants({ size: "sm" }))}>Report an incident</Link>
+          <Link href="/report" className={cn(buttonVariants({ size: "sm" }))}>Report an incident</Link>
         </div>
         <details className="relative sm:hidden">
           <summary className={cn(buttonVariants({ variant: "outline", size: "icon" }), "list-none cursor-pointer")}>
@@ -29,7 +30,7 @@ export function PublicHeader() {
             <span className="sr-only">Open navigation</span>
           </summary>
           <nav className="absolute right-0 top-12 w-64 rounded-xl border border-border bg-card p-3 shadow-xl" aria-label="Mobile navigation">
-            {[...links, { href: "/login", label: "Sign in" }, { href: "/register", label: "Report an incident" }].map((link) => (
+            {[...links, { href: "/login", label: "Sign in" }].map((link) => (
               <Link key={link.href} href={link.href} className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-muted">
                 {link.label}
               </Link>
@@ -135,7 +136,7 @@ export function PublicCta() {
           <h2 className="text-2xl font-semibold">Ready to tell us what happened?</h2>
           <p className="mt-2 text-sm text-muted-foreground">Use text or a voice recording. You can save your report before submitting.</p>
         </div>
-        <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "shrink-0")}>
+        <Link href="/report" className={cn(buttonVariants({ size: "lg" }), "shrink-0")}>
           Start a report <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </div>
