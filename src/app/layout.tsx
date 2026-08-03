@@ -14,12 +14,65 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
   title: {
-    default: "CyberXTalk",
+    default: "CyberXTalk | Secure Cybersecurity Incident Reporting",
     template: "%s | CyberXTalk",
   },
   description:
-    "Report cybersecurity incidents clearly through text or voice and track their review securely.",
+    "Securely report cybersecurity incidents by text or voice, attach supporting evidence, and track the review of your submission.",
+  applicationName: "CyberXTalk",
+  authors: [{ name: "CyberXTalk" }],
+  creator: "CyberXTalk",
+  publisher: "CyberXTalk",
+  category: "Cybersecurity",
+  keywords: [
+    "cybersecurity incident reporting",
+    "report cybercrime",
+    "online fraud report",
+    "phishing report",
+    "account compromise",
+    "data breach",
+    "anonymous cyber report",
+    "Nigeria cybersecurity",
+  ],
+  alternates: { canonical: "/" },
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: "/icon.svg",
+  },
+  manifest: "/manifest.webmanifest",
+  openGraph: {
+    type: "website",
+    locale: "en_NG",
+    url: "/",
+    siteName: "CyberXTalk",
+    title: "CyberXTalk | Secure Cybersecurity Incident Reporting",
+    description: "Report cybersecurity incidents securely by text or voice and follow their review.",
+    images: [
+      {
+        url: "/images/cyber-operations.jpg",
+        alt: "CyberXTalk cybersecurity incident reporting operations",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "CyberXTalk | Secure Cybersecurity Incident Reporting",
+    description: "Report cybersecurity incidents securely by text or voice and follow their review.",
+    images: ["/images/cyber-operations.jpg"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
 };
 
 export default function RootLayout({
