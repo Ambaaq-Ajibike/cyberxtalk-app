@@ -20,7 +20,10 @@ export function AuthShell({
   footer: React.ReactNode;
 }) {
   return (
-    <main className="viewport-page grid place-items-center px-4 py-12">
+    <main
+      className="grid place-items-center px-4 py-12"
+      style={{ minHeight: "100svh" }}
+    >
       <div className="w-full max-w-md">
         <Link
           href="/"
