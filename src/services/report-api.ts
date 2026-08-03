@@ -21,6 +21,9 @@ export const reportApi = {
   create(channel: "TEXT" | "VOICE"): Promise<ReportSummary> {
     return apiClient.post("/api/v1/reports", { narrativeChannel: channel });
   },
+  createAnonymous(channel: "TEXT" | "VOICE"): Promise<ReportSummary> {
+    return apiClient.post("/api/v1/public/reports", { narrativeChannel: channel });
+  },
   updateDraft(
     reportId: string,
     input: {

@@ -1,6 +1,6 @@
 import { v2 as cloudinary } from "cloudinary";
 import { NextResponse } from "next/server";
-import { requireVerifiedPrincipal } from "@/application/identity/get-principal";
+import { requireReportPrincipal } from "@/application/identity/get-principal";
 import { getEnvironment } from "@/config/env";
 import { ApplicationError } from "@/domain/shared/application-error";
 import { prisma } from "@/infrastructure/database/prisma";
@@ -12,8 +12,8 @@ export async function POST(
   context: { params: Promise<{ reportId: string }> },
 ): Promise<Response> {
   return withApiLogging(request, "authorize-evidence-upload", async () => {
-    const principal = await requireVerifiedPrincipal();
     const { reportId } = await context.params;
+    const { principal } = await requireReportPrincipal(request, reportId);
     const input = uploadAuthorizationSchema.parse(await request.json());
     const report = await prisma.report.findFirst({
       where: {

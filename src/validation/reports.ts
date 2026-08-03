@@ -12,14 +12,6 @@ export const createReportSchema = z.object({
   narrativeChannel: z.enum(["TEXT", "VOICE"]),
 });
 
-export const anonymousReportSchema = z.object({
-  text: z.string().trim().min(30).max(10_000),
-  incidentDate: optionalIncidentDate.optional(),
-  privacyAccepted: z.literal(true),
-  accuracyAccepted: z.literal(true),
-});
-
-export type AnonymousReportInput = z.infer<typeof anonymousReportSchema>;
 
 export const updateDraftSchema = z.object({
   narrativeChannel: z.enum(["TEXT", "VOICE"]),

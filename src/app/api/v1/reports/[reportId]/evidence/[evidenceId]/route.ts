@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireVerifiedPrincipal } from "@/application/identity/get-principal";
+import { requireReportPrincipal } from "@/application/identity/get-principal";
 import { ApplicationError } from "@/domain/shared/application-error";
 import { prisma } from "@/infrastructure/database/prisma";
 import { withApiLogging } from "@/lib/api-response";
@@ -11,8 +11,8 @@ export async function DELETE(
   },
 ): Promise<Response> {
   return withApiLogging(request, "delete-draft-evidence", async () => {
-    const principal = await requireVerifiedPrincipal();
     const { reportId, evidenceId } = await context.params;
+    const { principal } = await requireReportPrincipal(request, reportId);
     const result = await prisma.evidenceItem.updateMany({
       where: {
         id: evidenceId,

@@ -19,21 +19,15 @@ import type {
 import { ApplicationError } from "@/domain/shared/application-error";
 import { prisma } from "@/infrastructure/database/prisma";
 import type { UpdateDraftInput } from "@/validation/reports";
-import type { AnonymousReportInput } from "@/validation/reports";
 
 const PAGE_SIZE = 20;
 
 export class PrismaReportStore implements ReportStore {
-  async submitAnonymous(
-    input: AnonymousReportInput & { correlationId: string },
-  ): Promise<ReportSummary> {
-    const now = new Date();
+  async createAnonymousDraft(channel: "TEXT" | "VOICE"): Promise<{ report: ReportSummary; reporterId: string }> {
     const anonymousId = crypto.randomUUID();
     const reportId = crypto.randomUUID();
-    const processingRunId = crypto.randomUUID();
     const reference = createReportReference();
-
-    await prisma.$transaction(async (transaction) => {
+    const report = await prisma.$transaction(async (transaction) => {
       await transaction.user.create({
         data: {
           id: anonymousId,
@@ -42,86 +36,19 @@ export class PrismaReportStore implements ReportStore {
           passwordHash: randomBytes(48).toString("hex"),
           role: "REPORTER",
           isAnonymous: true,
-          disabledAt: now,
+          disabledAt: new Date(),
         },
       });
-      await transaction.report.create({
+      return transaction.report.create({
         data: {
           id: reportId,
           reporterId: anonymousId,
           reference,
-          status: "SUBMITTED",
-          narrativeChannel: "TEXT",
-          draftText: input.text,
-          incidentOccurredAtUtc: input.incidentDate?.occurredAtUtc
-            ? new Date(input.incidentDate.occurredAtUtc)
-            : null,
-          incidentDate: input.incidentDate?.date ?? null,
-          incidentTimezone: input.incidentDate?.timezone ?? null,
-          incidentUtcOffset: input.incidentDate?.utcOffsetMinutes ?? null,
-          incidentDatePrecision: input.incidentDate?.precision ?? "UNKNOWN",
-          privacyAcceptedAt: now,
-          privacyVersion: "2026-07-30",
-          accuracyAcceptedAt: now,
-          accuracyVersion: "2026-07-30",
-          submittedAt: now,
+          narrativeChannel: channel,
         },
       });
-      await transaction.reportVersion.create({
-        data: {
-          reportId,
-          version: 1,
-          type: "SUBMISSION",
-          originalText: input.text,
-          structuredSnapshot: {
-            narrativeChannel: "TEXT",
-            incidentDate: input.incidentDate ?? null,
-            anonymous: true,
-          },
-          declarationSnapshot: {
-            privacyVersion: "2026-07-30",
-            accuracyVersion: "2026-07-30",
-          },
-          createdById: anonymousId,
-        },
-      });
-      await transaction.statusHistory.create({
-        data: {
-          reportId,
-          actorId: anonymousId,
-          previousStatus: "DRAFT",
-          newStatus: "SUBMITTED",
-          reason: "Anonymous reporter completed and submitted the incident report.",
-          correlationId: input.correlationId,
-        },
-      });
-      await transaction.auditEvent.create({
-        data: {
-          actorId: null,
-          reportId,
-          action: "ANONYMOUS_REPORT_SUBMITTED",
-          targetType: "REPORT",
-          targetId: reportId,
-          correlationId: input.correlationId,
-        },
-      });
-      await transaction.processingRun.create({
-        data: { id: processingRunId, reportId, correlationId: input.correlationId },
-      });
-      await transaction.$executeRaw`
-        SELECT graphile_worker.add_job(
-          'process_submitted_report',
-          json_build_object(
-            'reportId', ${reportId}::text,
-            'processingRunId', ${processingRunId}::text,
-            'schemaVersion', 1
-          ),
-          max_attempts := 5
-        )
-      `;
     });
-
-    return this.requireSummary(reportId);
+    return { report: toSummary(report), reporterId: anonymousId };
   }
   async createDraft(
     reporterId: string,

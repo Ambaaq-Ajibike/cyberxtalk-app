@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/auth";
 import { ApplicationError } from "@/domain/shared/application-error";
 import type { AuthenticatedPrincipal } from "@/domain/identity/principal";
+import { requireAnonymousReportPrincipal } from "@/infrastructure/auth/anonymous-report-capability";
 
 export async function requirePrincipal(): Promise<AuthenticatedPrincipal> {
   const session = await getServerSession(authOptions);
@@ -39,4 +40,19 @@ export async function requireAdministrator(): Promise<AuthenticatedPrincipal> {
     throw new ApplicationError("FORBIDDEN", "Administrator access is required.");
   }
   return principal;
+}
+
+export async function requireReportPrincipal(
+  request: Request,
+  reportId: string,
+): Promise<{ principal: AuthenticatedPrincipal; anonymous: boolean }> {
+  try {
+    return { principal: await requireVerifiedPrincipal(), anonymous: false };
+  } catch (error: unknown) {
+    if (!(error instanceof ApplicationError) || error.code !== "AUTHENTICATION_REQUIRED") throw error;
+    return {
+      principal: await requireAnonymousReportPrincipal(request, reportId),
+      anonymous: true,
+    };
+  }
 }

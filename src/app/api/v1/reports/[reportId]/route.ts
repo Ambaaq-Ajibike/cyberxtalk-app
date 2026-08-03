@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { container } from "@/composition/container";
-import { requireVerifiedPrincipal } from "@/application/identity/get-principal";
+import { requireReportPrincipal, requireVerifiedPrincipal } from "@/application/identity/get-principal";
 import {
   deleteDraftSchema,
   updateDraftSchema,
@@ -12,8 +12,8 @@ export async function GET(
   context: { params: Promise<{ reportId: string }> },
 ): Promise<Response> {
   return withApiLogging(request, "get-report", async () => {
-    const principal = await requireVerifiedPrincipal();
     const { reportId } = await context.params;
+    const { principal } = await requireReportPrincipal(request, reportId);
     const report = await container.reports.get(principal, reportId);
     return NextResponse.json(report);
   });
@@ -24,8 +24,8 @@ export async function PATCH(
   context: { params: Promise<{ reportId: string }> },
 ): Promise<Response> {
   return withApiLogging(request, "update-report-draft", async () => {
-    const principal = await requireVerifiedPrincipal();
     const { reportId } = await context.params;
+    const { principal } = await requireReportPrincipal(request, reportId);
     const body: unknown = await request.json();
     const input = updateDraftSchema.parse(body);
     const expectedVersion =

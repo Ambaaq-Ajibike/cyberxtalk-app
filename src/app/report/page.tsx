@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import { AnonymousReportForm } from "@/features/reports/anonymous-report-form";
+import { NewReportForm } from "@/features/reports/new-report-form";
 import { PublicSiteFrame } from "@/features/public/public-shell";
 
 export const metadata: Metadata = { title: "Submit an anonymous report" };
@@ -18,7 +18,7 @@ export default function AnonymousReportPage() {
       </section>
       <section className="px-4 py-10 sm:px-6 sm:py-14">
         <div className="mx-auto max-w-3xl">
-          <Card className="p-5 sm:p-8"><AnonymousReportForm /></Card>
+          <Card className="p-5 sm:p-8"><NewReportForm anonymous /></Card>
           <p className="mt-5 text-center text-sm text-muted-foreground">Want to save drafts and track progress? <Link href="/register" className="font-semibold text-primary hover:underline">Create an account instead</Link>.</p>
         </div>
       </section>

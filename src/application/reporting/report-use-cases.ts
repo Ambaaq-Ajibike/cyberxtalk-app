@@ -12,7 +12,6 @@ import type {
   ReportSummary,
 } from "@/application/ports/report-store";
 import type {
-  AnonymousReportInput,
   SubmitReportInput,
   UpdateDraftInput,
 } from "@/validation/reports";
@@ -20,17 +19,8 @@ import type {
 export class ReportUseCases {
   constructor(private readonly store: ReportStore) {}
 
-  submitAnonymous(
-    input: AnonymousReportInput,
-    correlationId: string,
-  ): Promise<ReportSummary> {
-    assertReportTransition({
-      from: "DRAFT",
-      to: "SUBMITTED",
-      actor: "REPORTER",
-      context: { formComplete: true, declarationsAccepted: true },
-    });
-    return this.store.submitAnonymous({ ...input, correlationId });
+  createAnonymousDraft(channel: "TEXT" | "VOICE"): Promise<{ report: ReportSummary; reporterId: string }> {
+    return this.store.createAnonymousDraft(channel);
   }
 
   createDraft(

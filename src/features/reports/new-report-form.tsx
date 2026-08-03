@@ -32,8 +32,10 @@ import { reportKeys } from "@/hooks/use-reports";
 
 export function NewReportForm({
   initialDraft,
+  anonymous = false,
 }: {
   initialDraft?: ReportDetails;
+  anonymous?: boolean;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -79,6 +81,7 @@ export function NewReportForm({
   const [activeDraft, setActiveDraft] = useState<ReportSummary | null>(
     initialDraft ?? null,
   );
+  const [submittedReference, setSubmittedReference] = useState<string | null>(null);
 
   async function submit(event: React.FormEvent): Promise<void> {
     event.preventDefault();
@@ -112,6 +115,10 @@ export function NewReportForm({
       toast.success("Report submitted securely", {
         description: `Reference ${submitted.reference} is ready for processing.`,
       });
+      if (anonymous) {
+        setSubmittedReference(submitted.reference);
+        return;
+      }
       await queryClient.invalidateQueries({
         queryKey: reportKeys.detail(submitted.id),
       });
@@ -159,7 +166,9 @@ export function NewReportForm({
   async function persistDraft(): Promise<ReportSummary> {
     let draft = activeDraft;
     if (!draft) {
-      draft = await reportApi.create(channel);
+      draft = anonymous
+        ? await reportApi.createAnonymous(channel)
+        : await reportApi.create(channel);
       setActiveDraft(draft);
     }
 
@@ -233,6 +242,18 @@ export function NewReportForm({
       setDeleting(false);
       setConfirmDelete(false);
     }
+  }
+
+  if (submittedReference) {
+    return (
+      <div className="py-8 text-center">
+        <span className="mx-auto grid size-14 place-items-center rounded-full bg-success/10 text-success"><Check className="size-7" aria-hidden="true" /></span>
+        <h2 className="mt-5 text-2xl font-semibold">Your anonymous report has been submitted</h2>
+        <p className="mt-3 text-sm text-muted-foreground">Keep this reference for your records.</p>
+        <p className="mx-auto mt-4 w-fit rounded-lg border border-primary/30 bg-primary/10 px-5 py-3 font-mono text-lg font-semibold text-primary">{submittedReference}</p>
+        <p className="mx-auto mt-5 max-w-lg text-sm leading-6 text-muted-foreground">This report cannot be viewed, edited, or tracked after anonymous submission.</p>
+      </div>
+    );
   }
 
   return (
@@ -376,14 +397,16 @@ export function NewReportForm({
           </Button>
         ) : null}
         <div className="grid gap-3 sm:ml-auto sm:flex">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void saveDraft()}
-            disabled={saving || submitting || deleting}
-          >
-            {saving ? "Saving draft…" : "Save draft"}
-          </Button>
+          {!anonymous ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void saveDraft()}
+              disabled={saving || submitting || deleting}
+            >
+              {saving ? "Saving draft…" : "Save draft"}
+            </Button>
+          ) : null}
           <Button type="submit" disabled={saving || submitting || deleting}>
             {submitting ? "Submitting securely…" : "Submit report"}
           </Button>
