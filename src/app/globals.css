@@ -99,7 +99,9 @@ html {
 }
 
 body {
+  height: 100%;
   min-height: 100%;
+  min-height: 100vh;
   min-height: 100svh;
   margin: 0;
   padding: 0;
@@ -107,6 +109,11 @@ body {
   overscroll-behavior-y: none;
   color: var(--foreground);
   font-family: var(--font-geist-sans), sans-serif;
+}
+
+.viewport-page {
+  min-height: 100vh;
+  min-height: 100svh;
 }
 
 button,
