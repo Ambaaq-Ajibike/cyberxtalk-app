@@ -78,7 +78,7 @@ export function PublicFooter() {
 
 export function PublicSiteFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-background">
+    <div className="flex min-h-svh w-full flex-col overflow-x-clip bg-background">
       <PublicHeader />
       <main className="flex-1">{children}</main>
       <PublicFooter />
@@ -102,7 +102,7 @@ export function PublicPage({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-background">
+    <div className="flex min-h-svh w-full flex-col overflow-x-clip bg-background">
       <PublicHeader />
       <main className="flex-1">
         <section className="overflow-hidden border-b border-border bg-card">
