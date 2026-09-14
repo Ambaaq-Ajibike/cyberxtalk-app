@@ -91,7 +91,7 @@ export function RegisterForm() {
       <Field
         id="password"
         label="Password"
-        hint="At least 10 characters with uppercase, lowercase, and a number."
+        hint="Include uppercase, lowercase, and a number."
         error={form.formState.errors.password?.message}
       >
         <PasswordInput
