@@ -1,24 +1,28 @@
+import { getTranslations } from "@/i18n/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/features/auth/auth-shell";
 import { LoginForm } from "@/features/auth/login-form";
 import { redirectAuthenticatedUser } from "@/features/auth/redirect-authenticated-user";
 
-export const metadata: Metadata = { title: "Sign in" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations();
+  return { title: t("Sign in") };
+}
 
 export default async function LoginPage() {
+  const t = await getTranslations();
   await redirectAuthenticatedUser();
 
   return (
     <AuthShell
-      title="Welcome back"
-      description="Sign in to submit a report or view its status."
+      title={t("Welcome back")}
+      description={t("Sign in to submit a report or view its status.")}
       footer={
         <>
-          Need an account?{" "}
+          {t("Need an account?")}{" "}
           <Link className="font-semibold text-primary" href="/register">
-            Create one
-          </Link>
+            {t("Create one")}{" "}</Link>
         </>
       }
     >

@@ -1,3 +1,5 @@
+"use client";
+import { useTranslations } from "@/i18n/client";
 import { Badge } from "@/components/ui/badge";
 import type { ReportStatus } from "@/domain/reporting/report-types";
 
@@ -13,11 +15,13 @@ const labels: Record<ReportStatus, string> = {
   NEEDS_INFORMATION: "Needs information",
   RESOLVED: "Resolved",
   CLOSED: "Closed",
+  ARCHIVED: "Archived",
   PROCESSING_FAILED: "Processing failed",
   CANCELLED: "Cancelled",
 };
 
 export function StatusBadge({ status }: { status: ReportStatus }) {
+  const t = useTranslations();
   const variant =
     status === "RESOLVED" || status === "CLOSED"
       ? "success"
@@ -28,5 +32,5 @@ export function StatusBadge({ status }: { status: ReportStatus }) {
             status === "PENDING_ADMIN_REVIEW"
           ? "warning"
           : "default";
-  return <Badge variant={variant}>{labels[status]}</Badge>;
+  return <Badge variant={variant}>{t(labels[status])}</Badge>;
 }

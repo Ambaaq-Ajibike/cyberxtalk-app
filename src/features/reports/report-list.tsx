@@ -1,6 +1,10 @@
 "use client";
+import { errorMessage } from "@/i18n/errors";
+import { useTranslations, useFormatLocale } from "@/i18n/client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { useReports } from "@/hooks/use-reports";
 import { LoadingState, EmptyState, ErrorState } from "@/components/feedback/async-state";
@@ -18,12 +22,27 @@ export function ReportList({
   admin?: boolean;
   status?: ReportStatus;
 }) {
-  const query = useReports(status);
-  if (query.isLoading) return <LoadingState label="Loading reports…" />;
+  const t = useTranslations();
+  const [view, setView] = useState<"current" | "archive">("current");
+  const selectedStatus = status ?? (view === "archive" ? "ARCHIVED" : undefined);
+  return <div className="space-y-5">
+    {!status ? <div className="flex gap-2" aria-label={t("Report view")}>
+      <Button variant={view === "current" ? "default" : "outline"} onClick={() => setView("current")}>{t("Current reports")}</Button>
+      <Button variant={view === "archive" ? "default" : "outline"} onClick={() => setView("archive")}>{t("Archive")}</Button>
+    </div> : null}
+    <ReportResults key={selectedStatus ?? "current"} admin={admin} status={selectedStatus} />
+  </div>;
+}
+
+function ReportResults({ admin, status }: { admin: boolean; status: ReportStatus | undefined }) {
+  const t = useTranslations();
+  const [cursors, setCursors] = useState<Array<string | undefined>>([undefined]);
+  const query = useReports(status, cursors.at(-1));
+  if (query.isLoading) return <LoadingState label={t("Loading reports…")} />;
   if (query.isError) {
     return (
       <ErrorState
-        message={query.error.message}
+        message={errorMessage(query.error, t)}
         onRetry={() => void query.refetch()}
       />
     );
@@ -31,16 +50,23 @@ export function ReportList({
   if (!query.data?.items.length) {
     return (
       <EmptyState
-        title={admin ? "No reports in this queue" : "You have no reports yet"}
+        title={status === "ARCHIVED" ? t("No archived reports") : admin ? t("No reports in this queue") : t("You have no reports yet")}
         description={
           admin
-            ? "Reports will appear here when they reach this review state."
-            : "Start a report using text or voice and it will appear here."
+            ? t("Reports will appear here when they reach this review state.")
+            : t("Start a report using text or voice and it will appear here.")
         }
       />
     );
   }
-  return <ReportItems reports={query.data.items} admin={admin} />;
+  return <div className="space-y-4">
+    <ReportItems reports={query.data.items} admin={admin} />
+    <div className="flex items-center gap-3">
+      <Button variant="outline" disabled={cursors.length === 1} onClick={() => setCursors((items) => items.slice(0, -1))}>{t("Previous")}</Button>
+      <span className="text-sm">{t("Page")}{" "}{cursors.length}</span>
+      <Button variant="outline" disabled={!query.data.nextCursor} onClick={() => setCursors((items) => [...items, query.data?.nextCursor ?? undefined])}>{t("Next")}</Button>
+    </div>
+  </div>;
 }
 
 export function ReportItems({
@@ -50,6 +76,8 @@ export function ReportItems({
   reports: ReadonlyArray<ReportSummary>;
   admin?: boolean;
 }) {
+  const t = useTranslations();
+  const formatLocale = useFormatLocale();
   return (
     <div className="space-y-3">
       {reports.map((report) => (
@@ -64,10 +92,10 @@ export function ReportItems({
                 {report.reporter
                   ? `${report.reporter.name} · ${report.reporter.email}`
                   : report.narrativeChannel === "VOICE"
-                    ? "Voice report"
-                    : "Text report"}
+                    ? t("Voice report")
+                    : t("Text report")}
                 {" · "}
-                {new Intl.DateTimeFormat("en-NG", {
+                {new Intl.DateTimeFormat(formatLocale, {
                   dateStyle: "medium",
                   timeStyle: "short",
                 }).format(new Date(report.createdAt))}
@@ -78,8 +106,8 @@ export function ReportItems({
               className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
             >
               {report.status === "DRAFT" && !admin
-                ? "Continue draft"
-                : "View report"}
+                ? t("Continue draft")
+                : t("View report")}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>

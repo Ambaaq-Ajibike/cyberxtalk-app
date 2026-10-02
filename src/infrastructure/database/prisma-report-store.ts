@@ -79,6 +79,7 @@ export class PrismaReportStore implements ReportStore {
       },
       data: {
         narrativeChannel: input.narrativeChannel,
+        declaredLanguage: input.declaredLanguage,
         draftText:
           input.narrativeChannel === "TEXT"
             ? (input.text?.trim() ?? null)
@@ -168,9 +169,9 @@ export class PrismaReportStore implements ReportStore {
     return record ? toDetails(record) : null;
   }
 
-  async listOwned(reporterId: string, cursor?: string): Promise<ReportPage> {
+  async listOwned(reporterId: string, cursor?: string, status?: ReportStatus): Promise<ReportPage> {
     const records = await prisma.report.findMany({
-      where: { reporterId },
+      where: { reporterId, status: status ?? { not: "ARCHIVED" } },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: PAGE_SIZE + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -199,7 +200,7 @@ export class PrismaReportStore implements ReportStore {
         where: { reporterId, status: "PROCESSING_FAILED" },
       }),
       prisma.report.count({
-        where: { reporterId, status: { in: ["RESOLVED", "CLOSED"] } },
+        where: { reporterId, status: { in: ["RESOLVED", "CLOSED", "ARCHIVED"] } },
       }),
       prisma.report.findMany({
         where: { reporterId },
@@ -240,7 +241,7 @@ export class PrismaReportStore implements ReportStore {
       prisma.report.count({ where: { status: "PENDING_ADMIN_REVIEW" } }),
       prisma.report.count({ where: { status: { in: ["ACCEPTED", "IN_PROGRESS", "NEEDS_INFORMATION"] } } }),
       prisma.report.count({ where: { status: "PROCESSING_FAILED" } }),
-      prisma.report.count({ where: { status: { in: ["RESOLVED", "CLOSED"] } } }),
+      prisma.report.count({ where: { status: { in: ["RESOLVED", "CLOSED", "ARCHIVED"] } } }),
       prisma.user.count({ where: { role: "REPORTER", isAnonymous: false } }),
       prisma.report.findMany({ where: { submittedAt: { gte: since } }, select: { submittedAt: true } }),
       prisma.report.findMany({ select: { status: true } }),
@@ -297,7 +298,7 @@ export class PrismaReportStore implements ReportStore {
     cursor?: string,
   ): Promise<ReportPage> {
     const records = await prisma.report.findMany({
-      ...(status ? { where: { status } } : {}),
+      where: { status: status ?? { notIn: ["DRAFT", "ARCHIVED"] } },
       include: { reporter: { select: { name: true, email: true, isAnonymous: true } } },
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       take: PAGE_SIZE + 1,
@@ -332,6 +333,7 @@ export class PrismaReportStore implements ReportStore {
           originalText: report.draftText,
           structuredSnapshot: {
             narrativeChannel: report.narrativeChannel,
+            declaredLanguage: report.declaredLanguage,
             incidentOccurredAtUtc: report.incidentOccurredAtUtc?.toISOString(),
             incidentDate: report.incidentDate,
             incidentTimezone: report.incidentTimezone,
@@ -458,9 +460,10 @@ export class PrismaReportStore implements ReportStore {
           status: command.to,
           version: { increment: 1 },
           ...(command.to === "RESOLVED" ? { resolvedAt: new Date() } : {}),
-          ...(command.to === "CLOSED" ? { closedAt: new Date() } : {}),
-          ...(!["RESOLVED", "CLOSED"].includes(command.to) ? { resolvedAt: null } : {}),
-          ...(command.to !== "CLOSED" ? { closedAt: null } : {}),
+          ...(command.to === "CLOSED" && command.from !== "ARCHIVED" ? { closedAt: new Date() } : {}),
+          ...(command.to === "ARCHIVED" ? { archivedAt: new Date() } : { archivedAt: null }),
+          ...(!["RESOLVED", "CLOSED", "ARCHIVED"].includes(command.to) ? { resolvedAt: null } : {}),
+          ...(!["CLOSED", "ARCHIVED"].includes(command.to) ? { closedAt: null } : {}),
         },
       });
       if (updated.count !== 1) throwConflict();
@@ -508,7 +511,7 @@ export class PrismaReportStore implements ReportStore {
     correlationId: string;
   }): Promise<ReportSummary> {
     const result = await prisma.report.updateMany({
-      where: { id: input.reportId, version: input.expectedVersion },
+      where: { id: input.reportId, version: input.expectedVersion, status: { not: "ARCHIVED" } },
       data: {
         approvedCategory: input.category,
         approvedSeverity: input.severity,
@@ -671,12 +674,13 @@ export class PrismaReportStore implements ReportStore {
     correlationId: string;
   }): Promise<void> {
     await prisma.$transaction(async (transaction) => {
-      const report = await transaction.report.findUnique({
-        where: { id: input.reportId },
-        select: { id: true },
+      // Lock the row to serialize note creation against archival.
+      const report = await transaction.report.updateMany({
+        where: { id: input.reportId, status: { not: "ARCHIVED" } },
+        data: { version: { increment: 1 } },
       });
-      if (!report) {
-        throw new ApplicationError("RESOURCE_NOT_FOUND", "Report not found.");
+      if (report.count !== 1) {
+        throw new ApplicationError("INVALID_STATE_TRANSITION", "Report unavailable or archived. Restore it before adding notes.");
       }
       const note = await transaction.internalNote.create({
         data: {
@@ -863,6 +867,8 @@ function toPage(
 
 function toDetails(record: Parameters<typeof toSummary>[0] & {
   draftText: string | null;
+  declaredLanguage: string;
+  archivedAt: Date | null;
   incidentOccurredAtUtc: Date | null;
   incidentDate: string | null;
   incidentTimezone: string | null;
@@ -878,6 +884,11 @@ function toDetails(record: Parameters<typeof toSummary>[0] & {
   }>;
   versions: ReadonlyArray<{ originalText: string | null }>;
   processingRuns: ReadonlyArray<{
+    detectedLanguage: string | null;
+    languageConfidence: number | null;
+    normalizedText: string | null;
+    languageReviewRequired: boolean;
+    languageReviewReason: string | null;
     transcripts: ReadonlyArray<{ text: string }>;
     translations: ReadonlyArray<{ text: string }>;
   }>;
@@ -926,6 +937,15 @@ function toDetails(record: Parameters<typeof toSummary>[0] & {
   return {
     ...toSummary(record),
     draftText: record.draftText,
+    declaredLanguage: record.declaredLanguage,
+    archivedAt: record.archivedAt?.toISOString() ?? null,
+    languageProcessing: processingRun?.detectedLanguage ? {
+      detectedLanguage: processingRun.detectedLanguage,
+      confidence: processingRun.languageConfidence,
+      normalizedText: processingRun.normalizedText,
+      reviewRequired: processingRun.languageReviewRequired,
+      reviewReason: processingRun.languageReviewReason,
+    } : null,
     incidentDate: {
       precision: record.incidentDatePrecision as
         | "EXACT"

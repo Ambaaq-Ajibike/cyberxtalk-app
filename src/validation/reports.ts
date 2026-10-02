@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { languageChoices } from "@/domain/reporting/languages";
 
 const optionalIncidentDate = z.object({
   precision: z.enum(["EXACT", "DATE_ONLY", "APPROXIMATE", "UNKNOWN"]),
@@ -14,6 +15,7 @@ export const createReportSchema = z.object({
 
 
 export const updateDraftSchema = z.object({
+  declaredLanguage: z.enum(languageChoices).default("auto"),
   narrativeChannel: z.enum(["TEXT", "VOICE"]),
   text: z.string().max(10_000).optional(),
   voiceEvidenceId: z.uuid().optional(),
@@ -44,6 +46,7 @@ export const adminStatusSchema = z.object({
     "IN_PROGRESS",
     "RESOLVED",
     "CLOSED",
+    "ARCHIVED",
     "PROCESSING",
   ]),
   reason: z.string().trim().min(5).max(2_000),

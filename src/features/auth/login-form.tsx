@@ -1,4 +1,6 @@
 "use client";
+import { validationMessage } from "@/i18n/errors";
+import { useTranslations } from "@/i18n/client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -17,6 +19,7 @@ import Link from "next/link";
 type LoginInput = z.infer<typeof loginSchema>;
 
 export function LoginForm() {
+  const t = useTranslations();
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<LoginInput>({
@@ -31,12 +34,12 @@ export function LoginForm() {
       redirect: false,
     });
     if (!result?.ok) {
-      const message = "The email or password is incorrect.";
+      const message = ("The email or password is incorrect.");
       setFormError(message);
-      toast.error("Sign-in failed", { description: message });
+      toast.error(t("Sign-in failed"), { description: t(message) });
       return;
     }
-    toast.success("Welcome back", { description: "You are now signed in." });
+    toast.success(t("Welcome back"), { description: t("You are now signed in.") });
     router.push("/dashboard");
     router.refresh();
   });
@@ -48,11 +51,11 @@ export function LoginForm() {
           role="alert"
           className="rounded-lg border border-danger/30 bg-danger/5 p-3 text-sm text-danger"
         >
-          {formError}
+          {t(formError)}
         </div>
       ) : null}
       <div className="space-y-2">
-        <Label htmlFor="email">Email address</Label>
+        <Label htmlFor="email">{t("Email address")}</Label>
         <Input
           id="email"
           type="email"
@@ -61,16 +64,15 @@ export function LoginForm() {
         />
         {form.formState.errors.email ? (
           <p className="text-sm text-danger">
-            {form.formState.errors.email.message}
+            {validationMessage(form.formState.errors.email.message, t)}
           </p>
         ) : null}
       </div>
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t("Password")}</Label>
           <Link className="text-sm font-medium text-primary" href="/forgot-password">
-            Forgot password?
-          </Link>
+            {t("Forgot password?")}{" "}</Link>
         </div>
         <PasswordInput
           id="password"
@@ -83,7 +85,7 @@ export function LoginForm() {
         type="submit"
         disabled={form.formState.isSubmitting}
       >
-        {form.formState.isSubmitting ? "Signing in…" : "Sign in"}
+        {form.formState.isSubmitting ? t("Signing in…") : t("Sign in")}
       </Button>
     </form>
   );

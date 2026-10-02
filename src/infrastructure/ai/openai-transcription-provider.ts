@@ -10,6 +10,7 @@ export class OpenAiTranscriptionProvider {
     readonly resourceType: string;
     readonly fileName: string;
     readonly mimeType: string;
+    readonly declaredLanguage?: string;
   }): Promise<{ readonly text: string; readonly model: string }> {
     const environment = getEnvironment();
     if (!environment.OPENAI_API_KEY) {
@@ -61,6 +62,7 @@ export class OpenAiTranscriptionProvider {
     const result = await openai.audio.transcriptions.create({
       file,
       model: environment.OPENAI_TRANSCRIPTION_MODEL,
+      prompt: `Transcribe in the original spoken language; do not translate. The reporter selected ${input.declaredLanguage ?? "auto"}. Possible languages include English, Yoruba, Hausa, Igbo and Nigerian Pidgin. Preserve code-switching, names, numbers and cybersecurity terms. Do not invent words for unclear audio.`,
     });
     return { text: result.text, model: environment.OPENAI_TRANSCRIPTION_MODEL };
   }

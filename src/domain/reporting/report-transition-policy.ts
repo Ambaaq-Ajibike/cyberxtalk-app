@@ -51,6 +51,15 @@ const allowedTransitions = new Map<string, Rule>([
 ]);
 
 export function assertReportTransition(request: TransitionRequest): void {
+  if (request.from === "ARCHIVED" || request.to === "ARCHIVED") {
+    if (request.actor === "ADMINISTRATOR" &&
+      ((request.from === "CLOSED" && request.to === "ARCHIVED") ||
+       (request.from === "ARCHIVED" && request.to === "CLOSED"))) return;
+    throw new ApplicationError("INVALID_STATE_TRANSITION", "Only closed reports can be archived. Restore an archived report to Closed before making changes.");
+  }
+  if (request.actor === "ADMINISTRATOR" && ["SUBMITTED", "PROCESSING"].includes(request.from)) {
+    throw new ApplicationError("INVALID_STATE_TRANSITION", "Wait for background processing to finish before changing this report.");
+  }
   const manualAdministratorStatuses: ReadonlySet<ReportStatus> = new Set([
     "ACCEPTED",
     "OUT_OF_SCOPE",

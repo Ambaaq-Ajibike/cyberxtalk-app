@@ -18,10 +18,10 @@ export function useReporterOverview() {
   });
 }
 
-export function useReports(status?: ReportStatus) {
+export function useReports(status?: ReportStatus, cursor?: string) {
   return useQuery({
-    queryKey: reportKeys.list(status),
-    queryFn: () => reportApi.list(status),
+    queryKey: [...reportKeys.list(status), cursor ?? "first"],
+    queryFn: () => reportApi.list(status, cursor),
   });
 }
 

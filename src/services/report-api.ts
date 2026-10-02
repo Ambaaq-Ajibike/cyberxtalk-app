@@ -11,9 +11,11 @@ export const reportApi = {
   overview(): Promise<ReporterOverview> {
     return apiClient.get("/api/v1/reports/overview");
   },
-  list(status?: ReportStatus): Promise<ReportPage> {
-    const query = status ? `?status=${encodeURIComponent(status)}` : "";
-    return apiClient.get(`/api/v1/reports${query}`);
+  list(status?: ReportStatus, cursor?: string): Promise<ReportPage> {
+    const query = new URLSearchParams();
+    if (status) query.set("status", status);
+    if (cursor) query.set("cursor", cursor);
+    return apiClient.get(`/api/v1/reports?${query}`);
   },
   get(reportId: string): Promise<ReportDetails> {
     return apiClient.get(`/api/v1/reports/${reportId}`);
@@ -28,6 +30,7 @@ export const reportApi = {
     reportId: string,
     input: {
       narrativeChannel: "TEXT" | "VOICE";
+      declaredLanguage: string;
       text?: string;
       expectedVersion: number;
       incidentDate?: {

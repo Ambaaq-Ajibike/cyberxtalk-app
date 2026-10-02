@@ -105,7 +105,7 @@ export class ReportUseCases {
     if (principal.role === "ADMINISTRATOR") {
       return this.store.listForAdmin(input.status, input.cursor);
     }
-    return this.store.listOwned(principal.userId, input.cursor);
+    return this.store.listOwned(principal.userId, input.cursor, input.status);
   }
 
   overview(principal: AuthenticatedPrincipal): Promise<ReporterOverview> {

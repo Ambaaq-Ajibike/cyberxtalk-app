@@ -1,3 +1,4 @@
+import { LanguageSwitcher } from "@/i18n/language-switcher";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import {
@@ -34,6 +35,7 @@ export function AuthShell({
           </span>
           CyberXTalk
         </Link>
+        <div className="mb-5 flex justify-end"><LanguageSwitcher /></div>
         <Card>
           <CardHeader>
             <CardTitle className="text-2xl">{title}</CardTitle>

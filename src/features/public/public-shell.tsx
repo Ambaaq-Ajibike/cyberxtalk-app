@@ -1,38 +1,36 @@
+import { getTranslations } from "@/i18n/server";
+import { LanguageSwitcher } from "@/i18n/language-switcher";
 import Image from "next/image";
 import Link from "next/link";
+import { publicLinks } from "./public-links";
 import { Activity, ArrowRight, Menu, ShieldCheck } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PublicNav } from "@/features/public/public-nav";
 
-const links = [
-  { href: "/report", label: "Report an incident" },
-  { href: "/how-it-works", label: "How it works" },
-  { href: "/safety", label: "Safety & privacy" },
-  { href: "/about", label: "About" },
-  { href: "/faq", label: "FAQs" },
-  { href: "/contact", label: "Contact" },
-] as const;
+const links = publicLinks;
 
-export function PublicHeader() {
+export async function PublicHeader() {
+  const t = await getTranslations();
   return (
     <header className="sticky top-0 z-50 border-b border-border/80 bg-card/95 backdrop-blur">
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Brand />
         <PublicNav />
-        <div className="hidden items-center gap-2 sm:flex">
-          <Link href="/login" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>Sign in</Link>
-          <Link href="/report" className={cn(buttonVariants({ size: "sm" }))}>Report an incident</Link>
+        <LanguageSwitcher />
+        <div className="hidden items-center gap-2 lg:flex">
+          <Link href="/login" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>{t("Sign in")}</Link>
+          <Link href="/report" className={cn(buttonVariants({ size: "sm" }))}>{t("Report an incident")}</Link>
         </div>
-        <details className="relative sm:hidden">
+        <details className="relative xl:hidden">
           <summary className={cn(buttonVariants({ variant: "outline", size: "icon" }), "list-none cursor-pointer")}>
             <Menu className="size-5" aria-hidden="true" />
-            <span className="sr-only">Open navigation</span>
+            <span className="sr-only">{t("Open navigation")}</span>
           </summary>
-          <nav className="absolute right-0 top-12 w-64 rounded-xl border border-border bg-card p-3 shadow-xl" aria-label="Mobile navigation">
-            {[...links, { href: "/login", label: "Sign in" }].map((link) => (
+          <nav className="absolute right-0 top-12 w-64 rounded-xl border border-border bg-card p-3 shadow-xl" aria-label={t("Mobile navigation")}>
+            {[...links, { href: "/login", label: t("Sign in") }].map((link) => (
               <Link key={link.href} href={link.href} className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-muted">
-                {link.label}
+                {t(link.label)}
               </Link>
             ))}
           </nav>
@@ -43,35 +41,34 @@ export function PublicHeader() {
   );
 }
 
-export function PublicFooter() {
+export async function PublicFooter() {
+  const t = await getTranslations();
   return (
     <footer className="mt-auto shrink-0 border-t border-border bg-card text-foreground">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] lg:px-8">
         <div>
           <Brand inverse />
           <p className="mt-5 max-w-md text-sm leading-6 text-muted-foreground">
-            A clearer, more accessible way to report cybersecurity incidents by text or voice and follow their review.
-          </p>
-          <p className="mt-5 flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-success"><Activity className="size-3" /> Intake systems operational</p>
+            {t("A clearer, more accessible way to report cybersecurity incidents by text or voice and follow their review.")}{" "}</p>
+          <p className="mt-5 flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-success"><Activity className="size-3" /> {" "}{t("Intake systems operational")}</p>
         </div>
         <div>
-          <h2 className="text-sm font-semibold">Explore</h2>
+          <h2 className="text-sm font-semibold">{t("Explore")}</h2>
           <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
-            {links.slice(0, 4).map((link) => <li key={link.href}><Link className="hover:text-primary" href={link.href}>{link.label}</Link></li>)}
+            {links.slice(0, 5).map((link) => <li key={link.href}><Link className="hover:text-primary" href={link.href}>{t(link.label)}</Link></li>)}
           </ul>
         </div>
         <div>
-          <h2 className="text-sm font-semibold">Get started</h2>
+          <h2 className="text-sm font-semibold">{t("Get started")}</h2>
           <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
-            <li><Link className="hover:text-primary" href="/register">Create an account</Link></li>
-            <li><Link className="hover:text-primary" href="/login">Track a report</Link></li>
-            <li><Link className="hover:text-primary" href="/contact">Contact us</Link></li>
+            <li><Link className="hover:text-primary" href="/register">{t("Create an account")}</Link></li>
+            <li><Link className="hover:text-primary" href="/login">{t("Track a report")}</Link></li>
+            <li><Link className="hover:text-primary" href="/contact">{t("Contact us")}</Link></li>
           </ul>
         </div>
       </div>
       <div className="border-t border-border px-4 pb-1 pt-4 text-center text-xs leading-5 text-muted-foreground">
-        © {new Date().getUTCFullYear()} CyberXTalk. Do not use this service for immediate physical emergencies.
-      </div>
+        © {new Date().getUTCFullYear()} {" "}{t("CyberXTalk. Do not use this service for immediate physical emergencies.")}{" "}</div>
     </footer>
   );
 }
@@ -134,16 +131,17 @@ export function PublicPage({
   );
 }
 
-export function PublicCta() {
+export async function PublicCta() {
+  const t = await getTranslations();
   return (
     <section className="cyber-grid border-y border-primary/25 bg-card px-4 py-14 text-foreground sm:px-6">
       <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-6 md:flex-row md:items-center">
         <div>
-          <h2 className="text-2xl font-semibold">Ready to tell us what happened?</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Use text or a voice recording. You can save your report before submitting.</p>
+          <h2 className="text-2xl font-semibold">{t("Ready to tell us what happened?")}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{t("Use text or a voice recording. You can save your report before submitting.")}</p>
         </div>
         <Link href="/report" className={cn(buttonVariants({ size: "lg" }), "shrink-0")}>
-          Start a report <ArrowRight className="size-4" aria-hidden="true" />
+          {t("Start a report")}{" "}<ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </div>
     </section>

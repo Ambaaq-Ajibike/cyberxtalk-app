@@ -10,6 +10,6 @@ export function humanize(value: string) {
   return value.toLowerCase().split("_").map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`).join(" ");
 }
 
-export function formatAdminDate(value: string) {
-  return new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+export function formatAdminDate(value: string, locale = "en-NG") {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }

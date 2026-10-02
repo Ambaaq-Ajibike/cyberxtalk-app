@@ -1,4 +1,6 @@
 "use client";
+import { errorMessage, validationMessage } from "@/i18n/errors";
+import { useTranslations } from "@/i18n/client";
 
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,6 +17,7 @@ import { Label } from "@/components/ui/label";
 type RegisterInput = z.infer<typeof registerSchema>;
 
 export function RegisterForm() {
+  const t = useTranslations();
   const [success, setSuccess] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<RegisterInput>({
@@ -25,20 +28,20 @@ export function RegisterForm() {
   const submit = form.handleSubmit(async (input) => {
     setFormError(null);
     try {
-      const result = await apiClient.post<{ message: string }>(
+      await apiClient.post<{ message: string }>(
         "/api/v1/auth/register",
         input,
       );
-      setSuccess(result.message);
-      toast.success("Account created", { description: result.message });
+      setSuccess("Account created. Your verification email has been queued for delivery.");
+      toast.success(t("Account created"), { description: t("Account created. Your verification email has been queued for delivery.") });
       form.reset();
     } catch (error: unknown) {
       const message =
         error instanceof ApiClientError
-          ? error.message
+          ? errorMessage(error, (key) => key)
           : "Account creation failed. Try again.";
       setFormError(message);
-      toast.error("Could not create account", { description: message });
+      toast.error(t("Could not create account"), { description: t(message) });
     }
   });
 
@@ -48,7 +51,7 @@ export function RegisterForm() {
         role="status"
         className="rounded-lg border border-success/30 bg-success/5 p-4 text-sm text-success"
       >
-        {success}
+        {t(success)}
       </div>
     );
   }
@@ -60,13 +63,13 @@ export function RegisterForm() {
           role="alert"
           className="rounded-lg border border-danger/30 bg-danger/5 p-3 text-sm text-danger"
         >
-          {formError}
+          {t(formError)}
         </div>
       ) : null}
       <Field
         id="name"
-        label="Full name"
-        error={form.formState.errors.name?.message}
+        label={t("Full name")}
+        error={validationMessage(form.formState.errors.name?.message, t)}
       >
         <Input
           id="name"
@@ -77,8 +80,8 @@ export function RegisterForm() {
       </Field>
       <Field
         id="email"
-        label="Email address"
-        error={form.formState.errors.email?.message}
+        label={t("Email address")}
+        error={validationMessage(form.formState.errors.email?.message, t)}
       >
         <Input
           id="email"
@@ -90,9 +93,9 @@ export function RegisterForm() {
       </Field>
       <Field
         id="password"
-        label="Password"
-        hint="Include uppercase, lowercase, and a number."
-        error={form.formState.errors.password?.message}
+        label={t("Password")}
+        hint={t("Include uppercase, lowercase, and a number.")}
+        error={validationMessage(form.formState.errors.password?.message, t)}
       >
         <PasswordInput
           id="password"
@@ -106,7 +109,7 @@ export function RegisterForm() {
         type="submit"
         disabled={form.formState.isSubmitting}
       >
-        {form.formState.isSubmitting ? "Creating account…" : "Create account"}
+        {form.formState.isSubmitting ? t("Creating account…") : t("Create account")}
       </Button>
     </form>
   );

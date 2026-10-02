@@ -1,4 +1,6 @@
 "use client";
+import { errorMessage } from "@/i18n/errors";
+import { useTranslations } from "@/i18n/client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -14,6 +16,7 @@ export function VerifyEmailPanel({
   email: string;
   token: string;
 }) {
+  const t = useTranslations();
   const [state, setState] = useState<"loading" | "success" | "error">(
     "loading",
   );
@@ -22,15 +25,15 @@ export function VerifyEmailPanel({
   useEffect(() => {
     void apiClient
       .post<{ message: string }>("/api/v1/auth/verify-email", { email, token })
-      .then((result) => {
+      .then(() => {
         setState("success");
-        setMessage(result.message);
+        setMessage("Email address verified.");
       })
       .catch((error: unknown) => {
         setState("error");
         setMessage(
           error instanceof ApiClientError
-            ? error.message
+            ? errorMessage(error, (key) => key)
             : "Email verification failed.",
         );
       });
@@ -54,15 +57,14 @@ export function VerifyEmailPanel({
         aria-hidden="true"
       />
       <p role="status" className="mt-4 text-sm text-muted-foreground">
-        {message}
+        {t(message)}
       </p>
       {state === "success" ? (
         <Link
           href="/login"
           className={cn(buttonVariants(), "mt-6")}
         >
-          Continue to sign in
-        </Link>
+          {t("Continue to sign in")}{" "}</Link>
       ) : null}
     </div>
   );

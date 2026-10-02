@@ -1,3 +1,5 @@
+import { getTranslations } from "@/i18n/server";
+import { LanguageSwitcher } from "@/i18n/language-switcher";
 import Link from "next/link";
 import {
   FilePlus2,
@@ -10,25 +12,26 @@ import {
 import type { AuthenticatedPrincipal } from "@/domain/identity/principal";
 import { SignOutButton } from "@/features/shell/sign-out-button";
 
-export function AppShell({
+export async function AppShell({
   principal,
   children,
 }: {
   principal: AuthenticatedPrincipal;
   children: React.ReactNode;
 }) {
+  const t = await getTranslations();
   const admin = principal.role === "ADMINISTRATOR";
   const links = admin
     ? [
-        { href: "/admin", label: "Admin overview", icon: LayoutDashboard },
-        { href: "/admin/reports", label: "Report queue", icon: ListChecks },
-        { href: "/admin/users", label: "Users", icon: Users },
-        { href: "/admin/logs", label: "Audit logs", icon: ScrollText },
+        { href: "/admin", label: t("Admin overview"), icon: LayoutDashboard },
+        { href: "/admin/reports", label: t("Report queue"), icon: ListChecks },
+        { href: "/admin/users", label: t("Users"), icon: Users },
+        { href: "/admin/logs", label: t("Audit logs"), icon: ScrollText },
       ]
     : [
-        { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-        { href: "/reports", label: "My reports", icon: ListChecks },
-        { href: "/reports/new", label: "New report", icon: FilePlus2 },
+        { href: "/dashboard", label: t("Overview"), icon: LayoutDashboard },
+        { href: "/reports", label: t("My reports"), icon: ListChecks },
+        { href: "/reports/new", label: t("New report"), icon: FilePlus2 },
       ];
 
   return (
@@ -40,7 +43,7 @@ export function AppShell({
           </span>
           CyberXTalk
         </Link>
-        <nav className="flex-1 space-y-1 p-4" aria-label="Main navigation">
+        <nav className="flex-1 space-y-1 p-4" aria-label={t("Main navigation")}>
           {links.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
@@ -59,6 +62,7 @@ export function AppShell({
               {principal.email}
             </p>
           </div>
+          <div className="mb-3"><LanguageSwitcher /></div>
           <SignOutButton />
         </div>
       </aside>
@@ -69,7 +73,8 @@ export function AppShell({
               <ShieldCheck className="size-5 text-primary" aria-hidden="true" />
               CyberXTalk
             </Link>
-            <nav className="flex gap-1" aria-label="Mobile navigation">
+            <LanguageSwitcher />
+            <nav className="flex gap-1" aria-label={t("Mobile navigation")}>
               {links.slice(0, 3).map(({ href, label, icon: Icon }) => (
                 <Link
                   key={href}

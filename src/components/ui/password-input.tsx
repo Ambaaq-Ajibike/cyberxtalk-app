@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "@/i18n/client";
 import * as React from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -9,6 +10,7 @@ export const PasswordInput = React.forwardRef<
   HTMLInputElement,
   Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">
 >(function PasswordInput({ className, ...props }, ref) {
+  const t = useTranslations();
   const [visible, setVisible] = React.useState(false);
   return (
     <div className="relative">
@@ -22,7 +24,7 @@ export const PasswordInput = React.forwardRef<
         type="button"
         onClick={() => setVisible((current) => !current)}
         className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-muted-foreground transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-ring"
-        aria-label={visible ? "Hide password" : "Show password"}
+        aria-label={visible ? t("Hide password") : t("Show password")}
         aria-pressed={visible}
       >
         {visible ? (

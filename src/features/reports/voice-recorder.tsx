@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "@/i18n/client";
 
 import { useEffect, useRef, useState } from "react";
 import { Mic, Play, Square, Trash2 } from "lucide-react";
@@ -19,6 +20,7 @@ export function VoiceRecorder({
   value: VoiceRecording | null;
   onChange: (recording: VoiceRecording | null) => void;
 }) {
+  const t = useTranslations();
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [requestedPlaybackUrl, setRequestedPlaybackUrl] = useState<string | null>(null);
@@ -94,9 +96,9 @@ export function VoiceRecorder({
     } catch (error: unknown) {
       const description =
         error instanceof DOMException && error.name === "NotAllowedError"
-          ? "Allow microphone access in your browser, then try again."
-          : "The microphone could not be started. Check your device and browser settings.";
-      toast.error("Unable to record", { description });
+          ? t("Allow microphone access in your browser, then try again.")
+          : t("The microphone could not be started. Check your device and browser settings.");
+      toast.error(t("Unable to record"), { description });
     }
   }
 
@@ -118,14 +120,13 @@ export function VoiceRecorder({
               preload={value.blob ? "metadata" : "auto"}
               src={value.url}
               onError={() =>
-                toast.error("Recording could not be played", {
+                toast.error(t("Recording could not be played"), {
                   description:
-                    "The saved recording is temporarily unavailable. Refresh the draft and try again.",
+                    t("The saved recording is temporarily unavailable. Refresh the draft and try again."),
                 })
               }
             >
-              Your browser does not support audio playback.
-            </audio>
+              {t("Your browser does not support audio playback.")}{" "}</audio>
           ) : (
             <Button
               type="button"
@@ -134,11 +135,10 @@ export function VoiceRecorder({
               onClick={() => setRequestedPlaybackUrl(value.url)}
             >
               <Play className="size-4 fill-current" aria-hidden="true" />
-              Play saved recording
-            </Button>
+              {t("Play saved recording")}{" "}</Button>
           )}
           <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>{formatDuration(value.durationSeconds)} recorded</span>
+            <span>{formatDuration(value.durationSeconds)} {" "}{t("recorded")}</span>
             <Button
               type="button"
               variant="ghost"
@@ -146,8 +146,7 @@ export function VoiceRecorder({
               onClick={() => onChange(null)}
             >
               <Trash2 className="size-4" aria-hidden="true" />
-              Remove
-            </Button>
+              {t("Remove")}{" "}</Button>
           </div>
         </div>
       ) : (
@@ -156,21 +155,18 @@ export function VoiceRecorder({
             <Mic className="size-6" aria-hidden="true" />
           </div>
           <p className="mt-4 font-semibold">
-            {recording ? `Recording ${formatDuration(seconds)}` : "Record your report"}
+            {recording ? t("Recording {duration}", { duration: formatDuration(seconds) }) : t("Record your report")}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Your recording can be up to five minutes.
-          </p>
+            {t("Your recording can be up to five minutes.")}{" "}</p>
           {recording ? (
             <Button className="mt-5" type="button" variant="danger" onClick={stop}>
               <Square className="size-4 fill-current" aria-hidden="true" />
-              Stop recording
-            </Button>
+              {t("Stop recording")}{" "}</Button>
           ) : (
             <Button className="mt-5" type="button" onClick={() => void start()}>
               <Mic className="size-4" aria-hidden="true" />
-              Start recording
-            </Button>
+              {t("Start recording")}{" "}</Button>
           )}
         </div>
       )}

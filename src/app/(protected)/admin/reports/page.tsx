@@ -1,13 +1,14 @@
+import { getTranslations } from "@/i18n/server";
 import { ReportList } from "@/features/reports/report-list";
 
-export default function AdminReportsPage() {
+export default async function AdminReportsPage() {
+  const t = await getTranslations();
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Report queue</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{t("Report queue")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          All submitted reports, ordered by their latest activity.
-        </p>
+          {t("Browse submitted reports or switch to the archive to retrieve closed cases.")}{" "}</p>
       </div>
       <ReportList admin />
     </div>

@@ -1,9 +1,13 @@
 "use client";
 
+import { useTranslations, useFormatLocale } from "@/i18n/client";
 import { DayPicker, type DayPickerProps } from "react-day-picker";
 import { cn } from "@/lib/utils";
 
 export function Calendar({ className, classNames, ...props }: DayPickerProps) {
+  const t = useTranslations();
+  const locale = useFormatLocale();
+  const display = (date: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options).format(date);
   return (
     <DayPicker
       className={cn("p-3", className)}
@@ -18,6 +22,8 @@ export function Calendar({ className, classNames, ...props }: DayPickerProps) {
         today: "[&>button]:border [&>button]:border-primary/60 [&>button]:text-primary", outside: "text-muted-foreground opacity-35",
         disabled: "pointer-events-none text-muted-foreground opacity-25", ...classNames,
       }}
+      formatters={{ formatCaption: (date) => display(date, { month: "long", year: "numeric" }), formatWeekdayName: (date) => display(date, { weekday: "short" }), formatDay: (date) => display(date, { day: "numeric" }) }}
+      labels={{ labelNext: () => t("Next month"), labelPrevious: () => t("Previous month"), labelDayButton: (date) => display(date, { dateStyle: "full" }), labelGrid: (date) => display(date, { month: "long", year: "numeric" }), labelWeekday: (date) => display(date, { weekday: "long" }) }}
       {...props}
     />
   );

@@ -1,7 +1,9 @@
 "use client";
+import { useTranslations, useFormatLocale } from "@/i18n/client";
+
 
 import { useState } from "react";
-import { format } from "date-fns";
+
 import { CalendarDays, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -11,15 +13,18 @@ import { cn } from "@/lib/utils";
 type DatePickerProps = { id?: string; value: string; onChange: (value: string) => void; max?: Date; placeholder?: string };
 
 export function DatePicker({ id, value, onChange, max, placeholder = "Select a date" }: DatePickerProps) {
+  const t = useTranslations();
+  const formatLocale = useFormatLocale();
+  const formatDate = (date: Date) => new Intl.DateTimeFormat(formatLocale, { dateStyle: "full" }).format(date);
   const [open, setOpen] = useState(false);
   const selected = parseDateOnly(value);
   return (
     <div className="flex gap-2">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button id={id} type="button" variant="outline" aria-label={selected ? `Incident date: ${format(selected, "PPPP")}` : placeholder} className={cn("h-12 min-w-0 flex-1 justify-start px-4 text-left font-normal", !selected && "text-muted-foreground")}>
+          <Button id={id} type="button" variant="outline" aria-label={selected ? t("Incident date: {date}", { date: formatDate(selected) }) : t(placeholder)} className={cn("h-12 min-w-0 flex-1 justify-start px-4 text-left font-normal", !selected && "text-muted-foreground")}>
             <CalendarDays className="size-4 text-primary" aria-hidden="true" />
-            <span className="truncate">{selected ? format(selected, "EEEE, d MMMM yyyy") : placeholder}</span>
+            <span className="truncate">{selected ? formatDate(selected) : t(placeholder)}</span>
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
@@ -32,7 +37,7 @@ export function DatePicker({ id, value, onChange, max, placeholder = "Select a d
           />
         </PopoverContent>
       </Popover>
-      {selected ? <Button type="button" variant="ghost" size="icon" className="h-12 w-12" onClick={() => onChange("")} aria-label="Clear incident date"><X className="size-4" aria-hidden="true" /></Button> : null}
+      {selected ? <Button type="button" variant="ghost" size="icon" className="h-12 w-12" onClick={() => onChange("")} aria-label={t("Clear incident date")}><X className="size-4" aria-hidden="true" /></Button> : null}
     </div>
   );
 }

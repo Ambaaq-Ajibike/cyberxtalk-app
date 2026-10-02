@@ -26,10 +26,16 @@ export const deleteCloudinaryAssetsJobSchema = z.object({
     .max(20),
 });
 
+export const languageProcessingSchema = z.object({
+  detectedLanguage: z.enum(["en", "yo", "ha", "ig", "pcm", "mixed", "other", "und"]),
+  confidence: z.number().min(0).max(1),
+  englishTranslation: z.string().trim().min(1).max(20_000).nullable(),
+  normalizedText: z.string().trim().min(1).max(20_000),
+  uncertain: z.boolean(),
+  reviewReason: z.string().max(2_000).nullable(),
+});
+
 export const aiProcessingResultSchema = z.object({
-  detectedLanguage: z.string().min(2).max(50),
-  englishTranslation: z.string().max(20_000).nullable(),
-  normalizedText: z.string().min(1).max(20_000),
   relevance: z.object({
     outcome: z.enum(["CYBER_RELATED", "UNCERTAIN", "OUT_OF_SCOPE"]),
     confidence: z.number().min(0).max(1),
@@ -69,3 +75,11 @@ export const aiProcessingResultSchema = z.object({
 });
 
 export type AiProcessingResult = z.infer<typeof aiProcessingResultSchema>;
+
+export function validateLanguageResult(input: unknown) {
+  const result = languageProcessingSchema.parse(input);
+  if (result.detectedLanguage !== "en" && !result.englishTranslation) {
+    throw new Error("Non-English and mixed narratives require an English translation.");
+  }
+  return result;
+}

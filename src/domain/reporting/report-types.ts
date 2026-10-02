@@ -12,6 +12,7 @@ export const reportStatuses = [
   "CLOSED",
   "PROCESSING_FAILED",
   "CANCELLED",
+  "ARCHIVED",
 ] as const;
 
 export type ReportStatus = (typeof reportStatuses)[number];

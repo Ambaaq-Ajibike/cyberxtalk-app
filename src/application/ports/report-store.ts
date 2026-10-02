@@ -26,6 +26,15 @@ export interface ReportSummary {
 
 export interface ReportDetails extends ReportSummary {
   readonly draftText: string | null;
+  readonly declaredLanguage: string;
+  readonly archivedAt: string | null;
+  readonly languageProcessing: {
+    readonly detectedLanguage: string;
+    readonly confidence: number | null;
+    readonly normalizedText: string | null;
+    readonly reviewRequired: boolean;
+    readonly reviewReason: string | null;
+  } | null;
   readonly incidentDate: {
     readonly precision: "EXACT" | "DATE_ONLY" | "APPROXIMATE" | "UNKNOWN";
     readonly occurredAtUtc: string | null;
@@ -158,7 +167,7 @@ export interface ReportStore {
   ): Promise<void>;
   getOwned(reportId: string, reporterId: string): Promise<ReportDetails | null>;
   getForAdmin(reportId: string): Promise<ReportDetails | null>;
-  listOwned(reporterId: string, cursor?: string): Promise<ReportPage>;
+  listOwned(reporterId: string, cursor?: string, status?: ReportStatus): Promise<ReportPage>;
   getOwnedOverview(reporterId: string): Promise<ReporterOverview>;
   getAdminOverview(): Promise<AdminOverview>;
   listForAdmin(

@@ -26,6 +26,7 @@ enum ReportStatus {
   CLOSED
   PROCESSING_FAILED
   CANCELLED
+  ARCHIVED
 }
 
 enum NarrativeChannel {
@@ -195,6 +196,8 @@ model Report {
   status                ReportStatus     @default(DRAFT)
   narrativeChannel      NarrativeChannel?
   draftText             String?
+  declaredLanguage      String           @default("auto")
+  archivedAt            DateTime?
   incidentOccurredAtUtc DateTime?
   incidentDate          String?
   incidentTimezone      String?
@@ -279,6 +282,11 @@ model ProcessingRun {
   startedAt    DateTime?
   completedAt  DateTime?
   lastErrorCode String?
+  detectedLanguage String?
+  languageConfidence Float?
+  normalizedText String?
+  languageReviewRequired Boolean @default(false)
+  languageReviewReason String?
   createdAt    DateTime         @default(now())
   report       Report           @relation(fields: [reportId], references: [id], onDelete: Cascade)
   stages       ProcessingStage[]
