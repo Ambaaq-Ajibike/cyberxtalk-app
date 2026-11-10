@@ -83,7 +83,7 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json(
       {
         message:
-          "Account created. Your verification email has been queued for delivery.",
+          "Account created successfully. Check your email to verify your account.",
       },
       { status: 201 },
     );

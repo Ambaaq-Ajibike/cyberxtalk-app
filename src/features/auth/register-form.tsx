@@ -32,8 +32,8 @@ export function RegisterForm() {
         "/api/v1/auth/register",
         input,
       );
-      setSuccess("Account created. Your verification email has been queued for delivery.");
-      toast.success(t("Account created"), { description: t("Account created. Your verification email has been queued for delivery.") });
+      setSuccess("Account created successfully. Check your email to verify your account.");
+      toast.success(t("Account created"), { description: t("Account created successfully. Check your email to verify your account.") });
       form.reset();
     } catch (error: unknown) {
       const message =

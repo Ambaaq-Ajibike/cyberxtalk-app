@@ -512,7 +512,7 @@
   "Include a lowercase letter.": "Add small letter.",
   "Include an uppercase letter.": "Add capital letter.",
   "Include a number.": "Add number.",
-  "Account created. Your verification email has been queued for delivery.": "Account don ready. Your verification email dey queue to send.",
+  "Account created successfully. Check your email to verify your account.": "Account don create well. Check your email to verify am.",
   "If an account exists for that email, a password reset link has been sent.": "If account dey for that email, we don send password reset link.",
   "Email address verified.": "We don verify your email.",
   "Please sign in again.": "Abeg sign in again.",

@@ -512,7 +512,7 @@
   "Include a lowercase letter.": "Include a lowercase letter.",
   "Include an uppercase letter.": "Include an uppercase letter.",
   "Include a number.": "Include a number.",
-  "Account created. Your verification email has been queued for delivery.": "Account created. Your verification email has been queued for delivery.",
+  "Account created successfully. Check your email to verify your account.": "Account created successfully. Check your email to verify your account.",
   "If an account exists for that email, a password reset link has been sent.": "If an account exists for that email, a password reset link has been sent.",
   "Email address verified.": "Email address verified.",
   "Please sign in again.": "Please sign in again.",
